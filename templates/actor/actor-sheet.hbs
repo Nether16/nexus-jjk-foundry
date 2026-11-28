@@ -431,6 +431,38 @@
               <button class="botao-visual botao-adicionar" type="button" data-action="createItem" data-type="technique" {{#unless editable}}disabled{{/unless}}><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Adicionar técnica</span></button>
               {{#each items.technique}}
                 <article class="registro-visual" data-item-id="{{id}}" data-sortable-id="{{id}}" draggable="{{#if @root.editable}}true{{else}}false{{/if}}">
+                  {{#if isLearned}}
+                  <details class="conhecimento-visual tecnica-aprendida" data-ui-disclosure="technique-{{id}}">
+                    <summary class="conhecimento-cabecalho tecnica-aprendida-cabecalho{{#unless hasLearnedLevels}} tecnica-aprendida-sem-patamares{{/unless}}" aria-controls="{{learnedDetailsId}}" title="Arraste para reordenar">
+                      <span class="tecnica-aprendida-titulo">
+                        <span class="conhecimento-nome">{{name}}</span>
+                        <span class="tecnica-aprendida-tipo">Aprendida</span>
+                      </span>
+                      {{#if hasLearnedLevels}}
+                      <span class="conhecimento-niveis" role="group" aria-label="Patamar de {{name}}">
+                        {{#each learnedLevels}}
+                          <button type="button" data-action="setTechniqueLevel" data-technique-level="{{value}}"
+                            id="{{../learnedDetailsId}}-level-{{value}}" aria-controls="{{../learnedDetailsId}}"
+                            aria-pressed="{{#if selected}}true{{else}}false{{/if}}" aria-label="Patamar {{value}}: {{title}}" title="{{title}}"
+                            {{#unless @root.editable}}disabled{{/unless}}>{{value}}</button>
+                        {{/each}}
+                      </span>
+                      {{/if}}
+                      <i class="fa-solid fa-chevron-down registro-seta conhecimento-seta" aria-hidden="true"></i>
+                    </summary>
+                    <div class="conhecimento-texto tecnica-aprendida-texto" id="{{learnedDetailsId}}">
+                      {{#if learnedDescription}}<div class="tecnica-aprendida-regras tecnica-aprendida-introducao">{{{learnedDescription}}}</div>{{/if}}
+                      {{#each visibleLearnedLevels}}
+                        <section class="conhecimento-nivel tecnica-aprendida-patamar">
+                          {{#if ../hasLearnedLevels}}<h3 class="conhecimento-titulo-nivel">Patamar {{value}} · {{title}}</h3>{{/if}}
+                          <div class="tecnica-aprendida-regras">{{{content}}}</div>
+                        </section>
+                      {{else}}
+                        {{#if hasLearnedLevels}}<p class="tecnica-aprendida-vazia">Selecione um patamar para consultar os efeitos.</p>{{/if}}
+                      {{/each}}
+                    </div>
+                  </details>
+                  {{else}}
                   <details class="registro-expansivel">
                     <summary class="registro-resumo" title="Arraste para reordenar">
                       <input class="registro-nome" type="text" data-item-field="name" value="{{name}}" placeholder="Nome da técnica" aria-label="Nome da técnica" {{#unless @root.editable}}disabled{{/unless}}>
@@ -438,6 +470,7 @@
                     </summary>
                     <div class="registro-conteudo">{{> nexusEditorVisual label="Descrição da técnica" placeholder="Escreva aqui..." itemField="system.description" value=system.description documentUuid=uuid}}</div>
                   </details>
+                  {{/if}}
                   <button class="botao-icone botao-excluir-visual" type="button" data-action="deleteItem" aria-label="Excluir técnica" title="Excluir técnica" {{#unless @root.editable}}disabled{{/unless}}><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
                 </article>
               {{/each}}

@@ -1893,6 +1893,151 @@
   white-space: pre-wrap;
 }
 
+/* Técnicas aprendidas consultam o catálogo com os mesmos controles de patamar. */
+.nexus-jjk .registro-visual > .tecnica-aprendida {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.nexus-jjk .tecnica-aprendida-cabecalho {
+  min-height: 48px;
+  padding-right: 48px;
+}
+
+.nexus-jjk .tecnica-aprendida-sem-patamares {
+  grid-template-columns: minmax(0, 1fr) 16px;
+}
+
+.nexus-jjk .tecnica-aprendida-titulo {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.nexus-jjk .tecnica-aprendida-titulo .conhecimento-nome {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.nexus-jjk .tecnica-aprendida-tipo {
+  color: var(--nexus-cor-destaque);
+  font: 600 10px/1.2 Arial, sans-serif;
+}
+
+.nexus-jjk .tecnica-aprendida-texto {
+  min-width: 0;
+  padding: 12px;
+}
+
+.nexus-jjk .tecnica-aprendida-introducao + .tecnica-aprendida-patamar {
+  margin-top: 12px;
+}
+
+.nexus-jjk .tecnica-aprendida-patamar .conhecimento-titulo-nivel {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  font: 700 12px/1.4 Arial, sans-serif;
+}
+
+.nexus-jjk .tecnica-aprendida-regras {
+  min-width: 0;
+  color: var(--nexus-cor-texto);
+  overflow-wrap: anywhere;
+}
+
+.nexus-jjk .tecnica-aprendida-regras :is(p, ul, ol, blockquote, table, img, video) {
+  margin-block: 0 10px;
+}
+
+.nexus-jjk .tecnica-aprendida-regras > :last-child {
+  margin-bottom: 0;
+}
+
+.nexus-jjk .tecnica-aprendida-regras :is(h1, h2, h3, h4) {
+  margin: 12px 0 7px;
+  padding: 0;
+  border: 0;
+  color: var(--nexus-cor-destaque);
+  font: 700 13px/1.4 Arial, sans-serif;
+}
+
+.nexus-jjk .tecnica-aprendida-regras :is(h1, h2, h3, h4):first-child {
+  margin-top: 0;
+}
+
+.nexus-jjk .tecnica-aprendida-regras :is(ul, ol) {
+  padding-left: 20px;
+}
+
+.nexus-jjk .tecnica-aprendida-regras :is(img, video) {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 220px;
+  border: 0;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+.nexus-jjk .tecnica-aprendida-regras .nexus-table-wrap {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+.nexus-jjk .tecnica-aprendida-regras table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font: 11px/1.4 Arial, sans-serif;
+}
+
+.nexus-jjk .tecnica-aprendida-regras :is(th, td) {
+  padding: 6px 5px;
+  border: 1px solid var(--nexus-cor-borda-painel);
+  color: var(--nexus-cor-texto);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.nexus-jjk .tecnica-aprendida-regras :is(th, caption) {
+  background: color-mix(in srgb, var(--nexus-cor-destaque) 8%, var(--nexus-cor-painel));
+  color: var(--nexus-cor-destaque);
+  font-weight: 700;
+}
+
+.nexus-jjk .tecnica-aprendida-regras caption {
+  padding: 6px;
+  caption-side: top;
+}
+
+.nexus-jjk .tecnica-aprendida-vazia {
+  margin: 10px 0 0;
+  color: color-mix(in srgb, var(--nexus-cor-texto) 65%, var(--nexus-cor-painel));
+}
+
+@container abas-nexus (max-width: 380px) {
+  .nexus-jjk .tecnica-aprendida-cabecalho {
+    grid-template-columns: minmax(0, 1fr) 16px;
+  }
+
+  .nexus-jjk .tecnica-aprendida-cabecalho > .conhecimento-niveis {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .nexus-jjk .tecnica-aprendida-cabecalho > .conhecimento-seta {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
 .nexus-jjk .mestre-detalhe {
   display: grid;
   flex: 1;

@@ -7,6 +7,9 @@ import {
 import { NEXUS_CURSE_ORIGINS } from "../curse-config.mjs";
 import { movementWrites, rollMovement } from "../movement-macros.mjs";
 import { NEXUS_KNOWLEDGE } from "../knowledge.mjs";
+import {
+  NEXUS_LEARNED_TECHNIQUES, getLearnedTechnique, getLearnedTechniqueView, learnedTechniqueData
+} from "../learned-techniques.mjs";
 import { NexusSheetUI } from "./nexus-sheet-ui.mjs";
 import { applyAppearance, readAppearance } from "./nexus-appearance.mjs";
 import { NexusAppearanceConfig } from "./nexus-appearance-config.mjs";
@@ -44,6 +47,7 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       rollAttack: this.#rollAttack,
       openPopup: this.#openPopup,
       setKnowledgeLevel: this.#setKnowledgeLevel,
+      setTechniqueLevel: this.#setTechniqueLevel,
       selectItem: this.#selectItem,
       editItemImage: this.#editItemImage,
       toggleEquipWeapon: this.#toggleEquipWeapon
@@ -80,6 +84,9 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   #shikigamiConfig = null;
   #savingTalentSlots = new Set();
   #richTextWrites = new Set();
+  #techniqueWrites = new Map();
+  #addingTechnique = false;
+  #techniqueRequest = 0;
 
   get #originCatalog() {
     return this.actor.type === "curse" ? NEXUS_CURSE_ORIGINS : NEXUS_ORIGINS;
@@ -161,6 +168,15 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     for (const type of ["equipment", "technique", "attack"]) {
       const entries = new Map(grouped[type].map(item => [item.id, item]));
       grouped[type] = getOrderedItems(this.actor, type).map(item => entries.get(item.id));
+    }
+
+    for (const item of grouped.technique) {
+      const document = this.actor.items.get(item.id);
+      const learned = getLearnedTechniqueView(document);
+      if (learned) Object.assign(item, learned, {
+        name: getLearnedTechnique(document).entry.name,
+        learnedDetailsId: `${this.id}-technique-${item.id}`
+      });
     }
 
     const lockedTalents = NEXUS_TALENTS.filter(talent => talent.locked);
@@ -503,6 +519,8 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   _onClose(options) {
+    this.#techniqueRequest++;
+    this.#addingTechnique = false;
     this.#appearanceConfig = null;
     this.#shikigamiConfig = null;
     this.#visualUI.destroy();
@@ -581,6 +599,7 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!this.isEditable) return;
     const type = target.dataset.type;
     if (!NEXUS_ITEM_LABELS[type]) return;
+    if (type === "technique") return this.#addTechnique(target);
 
     const count = this.actor.items.filter(item => item.type === type).length;
     const data = {
@@ -616,6 +635,81 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (created && type in this.#selectedItems) {
       this.#selectedItems[type] = created.id;
       await this.render();
+    }
+  }
+
+  async #addTechnique(target) {
+    if (this.#addingTechnique || !this.isEditable || !this.actor.isOwner) return;
+    this.#addingTechnique = true;
+    const request = ++this.#techniqueRequest;
+    const available = () => request === this.#techniqueRequest && this.isEditable && this.actor.isOwner;
+    target.disabled = true;
+    try {
+      const mode = await foundry.applications.api.DialogV2.wait({
+        window: { title: "Adicionar técnica" },
+        content: "<p>Crie uma técnica customizada ou escolha uma técnica aprendida das regras.</p>",
+        buttons: [
+          { action: "custom", label: "Custom", icon: "fa-solid fa-pen", default: true },
+          { action: "learned", label: "Aprendida", icon: "fa-solid fa-book-open" }
+        ],
+        rejectClose: false,
+        modal: true
+      });
+      if (!available() || !["custom", "learned"].includes(mode)) return;
+      let data;
+      if (mode === "learned") {
+        const groups = new Map();
+        const choices = new Map();
+        const escape = value => foundry.utils.escapeHTML(String(value));
+        for (const entry of NEXUS_LEARNED_TECHNIQUES) {
+          if (!groups.has(entry.group)) groups.set(entry.group, []);
+          for (const level of entry.levels) {
+            const value = `${entry.key}:${level.value}`;
+            choices.set(value, { key: entry.key, level: level.value });
+            const label = entry.levels.length > 1 ? `${entry.name} · Patamar ${level.value}` : entry.name;
+            groups.get(entry.group).push(`<option value="${escape(value)}">${escape(label)}</option>`);
+          }
+        }
+        const content = '<div class="form-group stacked"><label>Técnica e patamar' +
+          '<select name="technique" aria-label="Técnica aprendida">' +
+          [...groups].map(([group, options]) => `<optgroup label="${escape(group)}">${options.join("")}</optgroup>`).join("") +
+          '</select></label></div>';
+        const selection = await foundry.applications.api.DialogV2.input({
+          window: { title: "Adicionar técnica aprendida" }, content,
+          ok: { label: "Adicionar" }, rejectClose: false, modal: true
+        });
+        if (!selection || !available()) return;
+        const choice = choices.get(selection.technique);
+        if (!choice) return;
+        data = learnedTechniqueData(choice.key, choice.level);
+        const existing = getOrderedItems(this.actor, "technique")
+          .find(item => getLearnedTechnique(item)?.key === choice.key);
+        if (existing) {
+          await existing.update({ name: data.name, img: data.img,
+            "system.description": data.system.description,
+            "flags.nexus-jjk.learnedTechnique": data.flags["nexus-jjk"].learnedTechnique });
+          this.#selectedItems.technique = existing.id;
+          if (available()) await this.render();
+          return existing;
+        }
+      } else {
+        data = { name: `${NEXUS_ITEM_LABELS.technique} ${getOrderedItems(this.actor, "technique").length + 1}`,
+          type: "technique", img: "icons/svg/item-bag.svg", system: {} };
+      }
+      data.sort = await nextItemSort(this.actor, "technique");
+      if (!available()) return;
+      const [created] = await this.actor.createEmbeddedDocuments("Item", [data]);
+      if (created && available()) {
+        this.#selectedItems.technique = created.id;
+        await this.render();
+      }
+      return created;
+    } catch (error) {
+      console.error("Nexus JJK | Não foi possível adicionar a técnica", error);
+      ui.notifications.error(error.message || "Não foi possível adicionar a técnica.");
+    } finally {
+      if (request === this.#techniqueRequest) this.#addingTechnique = false;
+      if (target.isConnected) target.disabled = !this.isEditable;
     }
   }
 
@@ -706,6 +800,35 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const currentLevel = this.actor.system.knowledgeLevels?.[id] ?? 0;
     await this.actor.update({ [`system.knowledgeLevels.${id}`]: currentLevel === level ? 0 : level });
+  }
+
+  static async #setTechniqueLevel(event, target) {
+    event?.preventDefault();
+    event?.stopPropagation();
+    if (!this.isEditable || !this.actor.isOwner) return;
+    const id = target.closest("[data-item-id]")?.dataset.itemId;
+    const item = this.actor.items.get(id);
+    const value = Number(target.dataset.techniqueLevel);
+    const current = getLearnedTechnique(item);
+    if (!current || current.entry.levels.length < 2 || !Number.isInteger(value) ||
+        !current.entry.levels.some(level => level.value === value)) return;
+    const write = Promise.resolve(this.#techniqueWrites.get(item)).catch(() => undefined).then(async () => {
+      if (!this.isEditable || !this.actor.isOwner || this.actor.items.get(id) !== item) return;
+      const learned = getLearnedTechnique(item);
+      if (!learned || learned.key !== current.key) return;
+      const data = learnedTechniqueData(learned.key, learned.level === value ? 0 : value);
+      await item.update({ "system.description": data.system.description,
+        "flags.nexus-jjk.learnedTechnique": data.flags["nexus-jjk"].learnedTechnique });
+    });
+    this.#techniqueWrites.set(item, write);
+    try {
+      await write;
+    } catch (error) {
+      console.error("Nexus JJK | Não foi possível alterar o patamar da técnica", error);
+      ui.notifications.error("Não foi possível salvar o patamar da técnica.");
+    } finally {
+      if (this.#techniqueWrites.get(item) === write) this.#techniqueWrites.delete(item);
+    }
   }
 
   static #selectItem(_event, target) {
