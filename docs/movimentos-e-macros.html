@@ -78,7 +78,7 @@
 <main class="main"><article class="sheet">
 <div class="eyebrow">Manual de referência · Foundry VTT 14</div>
 <h1 id="movimentos-formulas-e-macros-nexus">Movimentos, fórmulas e macros — Nexus</h1>
-<p>Documentação de uso • Nexus 0.4.45 • Foundry VTT 14 • Revisada em 28/11/2026.</p>
+<p>Documentação de uso • Nexus 0.4.46 • Foundry VTT 14 • Revisada em 28/11/2026.</p>
 <p>Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.</p>
 <h2 id="1-o-que-o-sistema-faz">1. O que o sistema faz</h2>
 <table>
@@ -95,7 +95,7 @@
 </tr>
 <tr>
 <td>Custo</td>
-<td>Calcula o gasto e desconta EA ou, com <code>HP:</code>, o HP da ficha.</td>
+<td>Calcula o gasto e desconta EA, HP ou ambos, separados por <code>|</code>.</td>
 </tr>
 <tr>
 <td>Efeito</td>
@@ -605,6 +605,7 @@ Descrição: &quot;Recebe o efeito de FOR por um turno.&quot;
 </tr>
 <tr><td><code>EA: (25+10)</code></td><td>Gasta 35 EA</td></tr>
 <tr><td><code>HP: (25+10)</code></td><td>Gasta 35 HP da própria ficha</td></tr>
+<tr><td><code>HP: 25 | EA: 10</code></td><td>Gasta 25 HP e 10 EA no mesmo movimento</td></tr>
 <tr><td><code>HP: HP * 0.1</code></td><td>Gasta 10% do HP atual, arredondado para baixo</td></tr>
 <tr>
 <td><code>NIVEL * 2</code></td>
@@ -628,6 +629,7 @@ Descrição: &quot;Recebe o efeito de FOR por um turno.&quot;
 </tr>
 </tbody>
 </table>
+<p>Separe os custos com <code>|</code> para gastar os dois recursos: <code>HP: 25 | EA: 10</code>. Cada parcela aceita sua própria fórmula ou dados; parâmetros compartilhados são perguntados uma vez. Parcelas do mesmo recurso são somadas na conferência de saldo. Se qualquer custo for inválido ou faltar um dos recursos, nenhum desconto é feito. Na própria ficha, HP e EA são gravados juntos.</p>
 <p>O custo é resolvido antes da Rolagem e dos Efeitos. Se ele usar dados, esses dados podem ser rolados antes de o sistema descobrir que o recurso escolhido é insuficiente; o restante do movimento não prossegue nesse caso.</p>
 <p><code>EAMAX</code> já reflete a EA máxima calculada pela ficha, incluindo o bônus de Reserva de Energia Amaldiçoada quando o personagem possui esse talento. Nas fórmulas de Shikigami, <code>EA</code> e <code>EAMAX</code> continuam valendo zero; vincular o invocador define quem paga o custo, sem copiar seus atributos para a fórmula.</p>
 <p>O resultado final do custo deve ser um inteiro não negativo após o arredondamento. Custos negativos, expressões inválidas e divisões por zero são recusados.</p>
@@ -1095,11 +1097,11 @@ await promptMovementMacro(&quot;Actor.ID_DO_ATOR.Item.ID_DO_MOVIMENTO&quot;);
 </tbody>
 </table>
 <h2 id="21-referencias-e-versao">21. Referências e versão</h2>
-<p>Esta documentação foi conferida contra a implementação Nexus <strong>0.4.45</strong> e o núcleo local Foundry <strong>14.370</strong>. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.</p>
+<p>Esta documentação foi conferida contra a implementação Nexus <strong>0.4.46</strong> e o núcleo local Foundry <strong>14.370</strong>. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.</p>
 <ul>
-<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/formula-engine.mjs">Motor de fórmulas da Nexus, versão 0.4.45</a></li>
-<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/movement-macros.mjs">Integração de macros da Nexus, versão 0.4.45</a></li>
-<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/documents.mjs">Dados e arma equipada da Nexus, versão 0.4.45</a></li>
+<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.46/module/formula-engine.mjs">Motor de fórmulas da Nexus, versão 0.4.46</a></li>
+<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.46/module/movement-macros.mjs">Integração de macros da Nexus, versão 0.4.46</a></li>
+<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.46/module/documents.mjs">Dados e arma equipada da Nexus, versão 0.4.46</a></li>
 <li><a href="https://foundryvtt.com/article/macros/">Macros do Foundry</a></li>
 <li><a href="https://foundryvtt.com/article/controls/">Controles do Foundry</a></li>
 <li><a href="https://foundryvtt.com/article/dice/">Dados e modos de rolagem</a></li>
@@ -1108,7 +1110,7 @@ await promptMovementMacro(&quot;Actor.ID_DO_ATOR.Item.ID_DO_MOVIMENTO&quot;);
 </ul>
 <p>Alterações futuras no sistema ou em módulos instalados podem ampliar ou modificar esse comportamento. Este manual descreve o que está implementado na versão indicada.</p>
 
-<div class="footer">Nexus 0.4.45 · Arquivo independente, utilizável sem conexão. As referências externas exigem internet.</div>
+<div class="footer">Nexus 0.4.46 · Arquivo independente, utilizável sem conexão. As referências externas exigem internet.</div>
 </article></main>
 </div>
 <a class="top-link" href="#inicio">↑ Início</a>

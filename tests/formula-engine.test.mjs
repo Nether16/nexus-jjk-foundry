@@ -445,6 +445,118 @@ test("falha ao gravar HP não publica nem tenta reembolsar um débito não concl
   assert.deepEqual(environment.messages, []);
 });
 
+for (const cost of ["HP: 25 | EA: 10", " ea : 10 | hP : 25 "]) {
+  test(`custo misto ${JSON.stringify(cost)} grava HP e EA juntos na mesma ficha`, async () => {
+    const current = actor();
+    const movement = item({ cost });
+    const message = await NexusFormulaEngine.rollItem(current, movement);
+    assert.ok(message);
+    assert.equal(current.system.hp.value, 75);
+    assert.equal(current.system.ea.value, 10);
+    assert.equal(movement.system.cost, cost);
+    assert.deepEqual(environment.updates, [{ "system.hp.value": 75, "system.ea.value": 10 }]);
+    assert.deepEqual(environment.prompts, []);
+    assert.match(plain(message.content), /Custo em HP 25 HP/u);
+    assert.match(plain(message.content), /Custo em EA 10 EA/u);
+  });
+}
+
+test("parcelas de custo compartilham parâmetro e perguntam seu valor uma única vez", async () => {
+  const current = actor();
+  environment.values = [{ value: "5" }];
+  const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP: @{Gasto} * 2 | EA: Gasto + 1" }));
+  assert.ok(message);
+  assert.equal(current.system.hp.value, 90);
+  assert.equal(current.system.ea.value, 14);
+  assert.equal(environment.prompts.length, 1);
+  assert.match(environment.prompts[0].content, /Gasto/u);
+  assert.deepEqual(environment.updates, [{ "system.hp.value": 90, "system.ea.value": 14 }]);
+});
+
+test("cada parcela com dado é rolada e arredondada antes do débito conjunto", async () => {
+  const current = actor();
+  const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 1d6 / 2.2 | EA: 1d6 / 2" }));
+  assert.ok(message);
+  assert.deepEqual(totals(message), [2, 3]);
+  assert.equal(current.system.hp.value, 98);
+  assert.equal(current.system.ea.value, 17);
+  assert.deepEqual(environment.updates, [{ "system.hp.value": 98, "system.ea.value": 17 }]);
+  assert.match(plain(message.content), /Custo em HP/u);
+  assert.match(plain(message.content), /Custo em EA/u);
+});
+
+for (const balances of [{ hp: 24, ea: 20 }, { hp: 100, ea: 9 }]) {
+  test(`uma reserva insuficiente (${JSON.stringify(balances)}) bloqueia todo o custo misto`, async () => {
+    const current = actor(balances);
+    const message = await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "HP: 25 | EA: 10" }));
+    assert.equal(message, undefined);
+    assert.equal(current.system.hp.value, balances.hp);
+    assert.equal(current.system.ea.value, balances.ea);
+    assert.deepEqual(environment.updates, []);
+    assert.deepEqual(environment.formulas, []);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.warnings.length, 1);
+  });
+}
+
+for (const cost of ["HP: 25 | EA: 1 / 0", "HP: 1 / 0 | EA: 10", "HP: 25 | EA: -1",
+  "HP: 25 |", "| EA: 10", "HP: 25 || EA: 10", "HP: | EA: 10"]) {
+  test(`parcela inválida em ${JSON.stringify(cost)} não debita nenhuma reserva nem rola ataque`, async () => {
+    const current = actor();
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost })), undefined);
+    assert.equal(current.system.hp.value, 100);
+    assert.equal(current.system.ea.value, 20);
+    assert.deepEqual(environment.updates, []);
+    assert.deepEqual(environment.formulas, []);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
+  });
+}
+
+test("parcelas repetidas somam o gasto da reserva antes de verificar o saldo", async () => {
+  const current = actor();
+  const message = await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "HP: 60 | HP: 60" }));
+  assert.equal(message, undefined);
+  assert.equal(current.system.hp.value, 100);
+  assert.deepEqual(environment.updates, []);
+  assert.deepEqual(environment.formulas, []);
+  assert.deepEqual(environment.messages, []);
+  assert.match(environment.warnings[0], /120.*100/u);
+});
+
+test("parcelas repetidas válidas são arredondadas e agrupadas em uma atualização", async () => {
+  const current = actor();
+  assert.ok(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 10.9 | HP: 20.9 | EA: 2.9 | EA: 3.9" })));
+  assert.equal(current.system.hp.value, 70);
+  assert.equal(current.system.ea.value, 15);
+  assert.deepEqual(environment.updates, [{ "system.hp.value": 70, "system.ea.value": 15 }]);
+});
+
+for (const failure of ["throw", "cancel"]) {
+  test(`falha de chat (${failure}) restitui HP e EA juntos`, async () => {
+    const current = actor();
+    environment.chatFailure = failure;
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 25 | EA: 10" })), undefined);
+    assert.equal(current.system.hp.value, 100);
+    assert.equal(current.system.ea.value, 20);
+    assert.deepEqual(environment.updates, [
+      { "system.hp.value": 75, "system.ea.value": 10 }, { "system.hp.value": 100, "system.ea.value": 20 }
+    ]);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
+  });
+}
+
+test("falha na atualização conjunta não publica nem tenta restituir um débito inexistente", async () => {
+  const current = actor();
+  environment.updateFailure = true;
+  assert.equal(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 25 | EA: 10" })), undefined);
+  assert.equal(current.system.hp.value, 100);
+  assert.equal(current.system.ea.value, 20);
+  assert.deepEqual(environment.updates, [{ "system.hp.value": 75, "system.ea.value": 10 }]);
+  assert.deepEqual(environment.messages, []);
+});
+
 function linkedShikigami({ ea = 50, owner = true } = {}) {
   const invoker = actor({ ea, owner });
   invoker.id = "invoker";
@@ -471,6 +583,69 @@ for (const linked of [true, false]) {
     assert.deepEqual(environment.updates, [{ "system.hp.value": 65 }]);
     assert.match(plain(message.content), /Custo em HP 35 HP/u);
     assert.deepEqual(environment.errors, []);
+  });
+}
+
+test("custo misto do shikigami cobra seu HP e a EA do invocador", async () => {
+  const { current, invoker } = linkedShikigami();
+  const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 25 | EA: 10" }));
+  assert.ok(message);
+  assert.equal(current.system.hp.value, 75);
+  assert.equal(invoker.system.hp.value, 100);
+  assert.equal(invoker.system.ea.value, 40);
+  assert.equal("ea" in current.system, false);
+  assert.deepEqual(environment.updates, [{ "system.hp.value": 75 }, { "system.ea.value": 40 }]);
+});
+
+for (const failure of ["throw", "cancel"]) {
+  test(`falha de chat (${failure}) restitui o HP do shikigami e a EA do invocador`, async () => {
+    const { current, invoker } = linkedShikigami();
+    const updates = [];
+    for (const payer of [current, invoker]) {
+      const update = payer.update.bind(payer);
+      payer.update = async changes => { updates.push({ payer: payer.id, changes }); return update(changes); };
+    }
+    environment.chatFailure = failure;
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 25 | EA: 10" })), undefined);
+    assert.equal(current.system.hp.value, 100);
+    assert.equal(invoker.system.ea.value, 50);
+    assert.equal(invoker.system.hp.value, 100);
+    assert.equal("ea" in current.system, false);
+    assert.deepEqual(updates.filter(update => update.payer === current.id).map(update => update.changes),
+      [{ "system.hp.value": 75 }, { "system.hp.value": 100 }]);
+    assert.deepEqual(updates.filter(update => update.payer === invoker.id).map(update => update.changes),
+      [{ "system.ea.value": 40 }, { "system.ea.value": 50 }]);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
+  });
+}
+
+for (const failure of ["throw", "cancel"]) {
+  test(`falha no segundo débito (${failure}) do custo misto reverte o primeiro`, async () => {
+    const { current, invoker } = linkedShikigami();
+    const attempts = [];
+    for (const payer of [current, invoker]) {
+      const update = payer.update.bind(payer);
+      payer.update = async changes => {
+        attempts.push({ payer: payer.id, changes });
+        if (attempts.length === 2) {
+          if (failure === "throw") throw new Error("Falha de rede no segundo débito");
+          return null;
+        }
+        return update(changes);
+      };
+    }
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 25 | EA: 10" })), undefined);
+    assert.equal(current.system.hp.value, 100);
+    assert.equal(invoker.system.ea.value, 50);
+    assert.equal(invoker.system.hp.value, 100);
+    assert.equal("ea" in current.system, false);
+    assert.equal(attempts.length, 3);
+    assert.equal(attempts[2].payer, attempts[0].payer);
+    assert.deepEqual(attempts[2].changes, attempts[0].payer === current.id
+      ? { "system.hp.value": 100 } : { "system.ea.value": 50 });
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
   });
 }
 

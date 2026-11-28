@@ -1,6 +1,8 @@
 import { getShikigamiInvoker } from "./shikigami.mjs";
 import { movementEffectResult } from "./critical-damage.mjs";
 
+const INSUFFICIENT_COST = Symbol("insufficientMovementCost");
+
 const ATTRIBUTE_ALIASES = Object.freeze({
   for: "attributes.forca",
   forca: "attributes.forca",
@@ -64,6 +66,11 @@ export function parseMovementCost(value) {
   const prefix = source.match(/^(HP|EA)\s*:\s*/iu);
   const resource = prefix ? prefix[1].toLowerCase() : "ea";
   return { resource, expression: prefix ? trim(source.slice(prefix[0].length)) : source };
+}
+
+export function parseMovementCosts(value) {
+  const source = trim(value);
+  return source ? source.split("|").map(parseMovementCost) : [];
 }
 
 function isDiceFormula(formula) {
@@ -140,7 +147,7 @@ function identifiers(expression) {
 
 function collectUnknownVariables(actor, attack, effect, cost = "") {
   const unknown = new Map();
-  const contents = [attack, parseMovementCost(cost).expression,
+  const contents = [attack, ...parseMovementCosts(cost).map(part => part.expression),
     ...splitModules(effect).map(module => splitLabel(module).expression)];
 
   for (const original of contents) {
@@ -311,10 +318,9 @@ function validateCostPayer(actor, payer, resource) {
 export class NexusFormulaEngine {
   static async rollItem(actor, item) {
     const cost = trim(item.system.cost);
-    const { resource, expression: costExpression } = parseMovementCost(cost);
-    const resourceLabel = resource.toUpperCase();
-    const resourcePath = `system.${resource}.value`;
-    const payer = resource === "ea" && actor.type === "shikigami" ? getShikigamiInvoker(actor) : actor;
+    const costs = parseMovementCosts(cost).map(part => ({ ...part,
+      payer: part.resource === "ea" && actor.type === "shikigami" ? getShikigamiInvoker(actor) : actor
+    }));
     const values = await promptVariables(actor, item);
     if (values === null) return;
 
@@ -344,29 +350,40 @@ export class NexusFormulaEngine {
       }
     };
 
-    let amount = 0;
-    let previousBalance;
-    let spent = false;
+    const totals = new Map();
+    const payments = [];
+    const balanceFor = charge => {
+      validateCostPayer(actor, charge.payer, charge.resource);
+      const balance = checkAvailableResource(charge.payer, charge.resource, charge.amount);
+      if (balance === null) throw INSUFFICIENT_COST;
+      return balance;
+    };
+    const validateBalances = () => {
+      for (const charge of totals.values()) if (charge.amount > 0) balanceFor(charge);
+    };
     try {
-      // Resolve o custo antes de rolar o ataque e os efeitos.
-      let costRoll;
-      if (cost) {
-        const formula = resolve(costExpression);
+      // Resolve todas as parcelas e confere os dois saldos antes do ataque.
+      for (const part of costs) {
+        const formula = resolve(part.expression);
+        let amount;
         if (isDiceFormula(formula)) {
-          costRoll = await evaluateRoll(formula, "Custo");
-          amount = costRoll.total;
+          part.roll = await evaluateRoll(formula, "Custo");
+          amount = part.roll.total;
         } else {
           const value = evaluateNumeric(formula);
           amount = value === null ? null : Math.floor(value);
         }
         if (!Number.isInteger(amount) || amount < 0) {
-          throw new Error(`O custo do golpe precisa resultar em um número inteiro de ${resourceLabel}, igual ou maior que zero.`);
+          throw new Error(`O custo do golpe precisa resultar em um número inteiro de ${part.resource.toUpperCase()}, igual ou maior que zero.`);
         }
-        if (amount > 0) {
-          validateCostPayer(actor, payer, resource);
-          if (checkAvailableResource(payer, resource, amount) === null) return;
+        part.amount = amount;
+        const total = (totals.get(part.resource)?.amount ?? 0) + amount;
+        if (!Number.isInteger(total)) {
+          throw new Error("O custo total do movimento precisa ser um número inteiro finito.");
         }
+        totals.set(part.resource, { resource: part.resource, payer: part.payer, amount: total });
       }
+      validateBalances();
 
       if (attack) {
         const roll = await evaluateRoll(resolve(attack), "Rolagem");
@@ -374,10 +391,11 @@ export class NexusFormulaEngine {
         rolls.push(roll);
         rows.push(movementSection("Rolagem", await renderMovementRoll(roll)));
       }
-      if (cost) {
-        if (costRoll) rolls.push(costRoll);
-        const html = costRoll ? await renderMovementRoll(costRoll) : escapeHTML(`${amount} ${resourceLabel}`);
-        rows.push(movementSection(`Custo em ${resourceLabel}`, html, "nexus-chat-cost"));
+      for (const part of costs) {
+        if (part.roll) rolls.push(part.roll);
+        const label = part.resource.toUpperCase();
+        const html = part.roll ? await renderMovementRoll(part.roll) : escapeHTML(`${part.amount} ${label}`);
+        rows.push(movementSection(`Custo em ${label}`, html, "nexus-chat-cost"));
       }
       for (const module of splitModules(effect)) {
         const { label, expression } = splitLabel(module);
@@ -407,13 +425,21 @@ export class NexusFormulaEngine {
         rows.push(movementSection(title, escapeHTML(result)));
       }
 
-      if (amount > 0) {
-        validateCostPayer(actor, payer, resource);
-        previousBalance = checkAvailableResource(payer, resource, amount);
-        if (previousBalance === null) return;
-        const updated = await payer.update({ [resourcePath]: previousBalance - amount });
-        if (!updated) throw new Error(`Não foi possível atualizar ${resourceLabel} do personagem.`);
-        spent = true;
+      // Revalida tudo antes de gravar; no mesmo ator, HP e EA vão juntos.
+      validateBalances();
+      const groups = new Map();
+      for (const charge of totals.values()) {
+        if (charge.amount <= 0) continue;
+        if (!groups.has(charge.payer)) groups.set(charge.payer, []);
+        groups.get(charge.payer).push(charge);
+      }
+      for (const [payer, charges] of groups) {
+        const entries = charges.map(charge => ({ ...charge, previous: balanceFor(charge) }));
+        const changes = Object.fromEntries(entries.map(entry =>
+          [`system.${entry.resource}.value`, entry.previous - entry.amount]));
+        const updated = await payer.update(changes);
+        if (!updated) throw new Error("Não foi possível atualizar os recursos do personagem.");
+        payments.push({ payer, entries });
       }
 
       const message = await ChatMessage.create({
@@ -426,15 +452,21 @@ export class NexusFormulaEngine {
       if (!message) throw new Error("Não foi possível publicar o golpe no chat.");
       return message;
     } catch (error) {
-      if (spent && Number(payer.system[resource].value) === previousBalance - amount) {
+      // Pagadores distintos exigem compensação se uma gravação ou o chat falhar.
+      for (const { payer, entries } of payments.reverse()) {
+        const unchanged = entries.filter(entry =>
+          Number(payer.system[entry.resource].value) === entry.previous - entry.amount);
+        if (!unchanged.length) continue;
         try {
-          await payer.update({ [resourcePath]: previousBalance });
+          const restored = await payer.update(Object.fromEntries(unchanged.map(entry =>
+            [`system.${entry.resource}.value`, entry.previous])));
+          if (!restored) throw new Error("A ficha não confirmou a devolução do custo.");
         } catch (restoreError) {
-          console.error(`Nexus JJK | Erro ao restaurar ${resourceLabel}`, restoreError);
-          ui.notifications.error(`Não foi possível devolver ${resourceLabel} após a falha ao publicar o golpe.`);
+          console.error("Nexus JJK | Erro ao restaurar custo", restoreError);
+          ui.notifications.error("Não foi possível devolver o custo após a falha ao usar o movimento.");
         }
       }
-      ui.notifications.error(error.message);
+      if (error !== INSUFFICIENT_COST) ui.notifications.error(error.message);
     }
   }
 }

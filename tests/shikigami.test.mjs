@@ -405,6 +405,138 @@ test("macro com custo HP desconta do próprio shikigami mesmo sem invocador", as
   assert.deepEqual(environment.warnings, []);
 });
 
+test("macro com custo misto cobra HP do shikigami e EA do invocador", async () => {
+  const master = invoker();
+  master.system.hp = { value: 100, max: 150 };
+  const actor = shikigami();
+  actor.system.invokerId = master.id;
+  trackedUpdate(actor);
+  trackedUpdate(master);
+  const movement = movementFor(actor, "mixed", { cost: "HP: 25 | EA: 10" });
+  resolveTestMovements(movement);
+
+  const message = await rollMovement(null, movement.uuid);
+
+  assert.ok(message);
+  assert.equal(actor.system.hp.value, 25);
+  assert.equal(master.system.hp.value, 100);
+  assert.equal(master.system.ea.value, 90);
+  assert.equal("ea" in actor.system, false);
+  assert.match(message.content, /Custo em HP/u);
+  assert.match(message.content, /Custo em EA/u);
+  assert.equal(environment.messages.length, 1);
+  assert.deepEqual(environment.errors, []);
+  assert.deepEqual(environment.warnings, []);
+});
+
+test("macro mista não cobra nenhuma reserva se faltar HP ou EA", async () => {
+  for (const [hp, ea] of [[24, 100], [50, 9]]) {
+    const master = invoker(`short-${hp}-${ea}`);
+    master.system.ea.value = ea;
+    const actor = shikigami({ id: `summon-${hp}-${ea}`, uuid: `Actor.summon-${hp}-${ea}` });
+    actor.system.invokerId = master.id;
+    actor.system.hp.value = hp;
+    trackedUpdate(actor);
+    trackedUpdate(master);
+    const movement = movementFor(actor, "mixed-short", { cost: "HP: 25 | EA: 10", attack: "1d20 + FOR" });
+    resolveTestMovements(movement);
+
+    assert.equal(await rollMovement(null, movement.uuid), undefined);
+    assert.equal(actor.system.hp.value, hp);
+    assert.equal(master.system.ea.value, ea);
+  }
+  assert.deepEqual(environment.updates, []);
+  assert.deepEqual(environment.messages, []);
+  assert.deepEqual(environment.rolls, [], "saldo insuficiente bloqueia antes do ataque");
+  assert.equal(environment.warnings.length, 2);
+  assert.match(environment.warnings[0], /HP suficiente/iu);
+  assert.match(environment.warnings[1], /EA suficiente/iu);
+  assert.deepEqual(environment.errors, []);
+});
+
+test("movimento misto aguarda a EA do invocador antes de cobrar o HP do shikigami", async () => {
+  const master = invoker();
+  master.system.ea.value = 50;
+  const actor = shikigami();
+  actor.system.invokerId = master.id;
+  trackedUpdate(master);
+  trackedUpdate(actor);
+  const own = movementFor(master, "own-ea", { cost: "Bonus * 2" });
+  const mixed = movementFor(actor, "mixed-wait", { cost: "HP: 25 | EA: 10" });
+  resolveTestMovements(own, mixed);
+  let releasePrompt;
+  let enteredPrompt;
+  const promptEntered = new Promise(resolve => { enteredPrompt = resolve; });
+  foundry.applications.api.DialogV2.input = async () => {
+    enteredPrompt();
+    return new Promise(resolve => { releasePrompt = resolve; });
+  };
+  const first = rollMovement(null, own.uuid);
+  await promptEntered;
+  let mixedFinished = false;
+  const second = rollMovement(null, mixed.uuid).then(message => { mixedFinished = true; return message; });
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(mixedFinished, false);
+    assert.equal(actor.system.hp.value, 50);
+    assert.equal(master.system.ea.value, 50);
+    assert.deepEqual(environment.updates, []);
+  } finally {
+    releasePrompt({ value: "10" });
+    await Promise.allSettled([first, second]);
+  }
+  assert.ok(await first);
+  assert.ok(await second);
+  assert.equal(master.system.ea.value, 20);
+  assert.equal(actor.system.hp.value, 25);
+  assert.equal(environment.messages.length, 2);
+  assert.deepEqual(environment.errors, []);
+  assert.deepEqual(environment.warnings, []);
+});
+
+test("dois shikigamis com custos mistos compartilham EA sem misturar os próprios HPs", async () => {
+  const master = invoker();
+  master.system.ea.value = 50;
+  const firstActor = shikigami({ id: "first-mixed", uuid: "Actor.first-mixed" });
+  const secondActor = shikigami({ id: "second-mixed", uuid: "Actor.second-mixed" });
+  firstActor.system.invokerId = master.id;
+  secondActor.system.invokerId = master.id;
+  trackedUpdate(master);
+  trackedUpdate(firstActor);
+  trackedUpdate(secondActor);
+  const firstMove = movementFor(firstActor, "mixed-one", { cost: "HP: 10 | EA: Bonus * 2" });
+  const secondMove = movementFor(secondActor, "mixed-two", { cost: "HP: 25 | EA: 15" });
+  resolveTestMovements(firstMove, secondMove);
+  let releasePrompt;
+  let enteredPrompt;
+  const promptEntered = new Promise(resolve => { enteredPrompt = resolve; });
+  foundry.applications.api.DialogV2.input = async () => {
+    enteredPrompt();
+    return new Promise(resolve => { releasePrompt = resolve; });
+  };
+  const first = rollMovement(null, firstMove.uuid);
+  await promptEntered;
+  let secondFinished = false;
+  const second = rollMovement(null, secondMove.uuid).then(message => { secondFinished = true; return message; });
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(secondFinished, false);
+    assert.equal(firstActor.system.hp.value, 50);
+    assert.equal(secondActor.system.hp.value, 50);
+  } finally {
+    releasePrompt({ value: "10" });
+    await Promise.allSettled([first, second]);
+  }
+  assert.ok(await first);
+  assert.ok(await second);
+  assert.equal(master.system.ea.value, 15);
+  assert.equal(firstActor.system.hp.value, 40);
+  assert.equal(secondActor.system.hp.value, 25);
+  assert.deepEqual(environment.messages.map(message => message.speaker.actor), ["first-mixed", "second-mixed"]);
+  assert.deepEqual(environment.errors, []);
+  assert.deepEqual(environment.warnings, []);
+});
+
 test("custo HP do jogador não bloqueia o gasto de EA do shikigami na outra reserva", async () => {
   const master = invoker();
   master.system.hp = { value: 100, max: 150 };

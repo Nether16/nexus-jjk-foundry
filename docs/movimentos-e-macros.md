@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.45 • Foundry VTT 14 • Revisada em 28/11/2026.
+Documentação de uso • Nexus 0.4.46 • Foundry VTT 14 • Revisada em 28/11/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -9,7 +9,7 @@ Este manual reúne os recursos implementados para montar movimentos, escrever f�
 | Recurso | Comportamento |
 |---|---|
 | Rolagem | Rola os dados e soma atributos ou outras expressões. |
-| Custo | Calcula o gasto e desconta EA ou, com HP:, o HP da ficha. |
+| Custo | Calcula o gasto e desconta EA, HP ou ambos, separados por `|`. |
 | Efeito | Calcula e mostra um ou vários resultados, com rótulos e textos. |
 | Imagem | Publica a imagem ou o GIF do movimento junto ao resultado. |
 | Parâmetros | Pergunta valores numéricos durante a execução. |
@@ -330,12 +330,15 @@ Custo aceita um número fixo, uma fórmula ou dados. Sem prefixo, gasta EA; EA: 
 | `15` | Gasta 15 EA |
 | `EA: (25+10)` | Gasta 35 EA |
 | `HP: (25+10)` | Gasta 35 HP da própria ficha |
+| `HP: 25 \| EA: 10` | Gasta 25 HP e 10 EA no mesmo movimento |
 | `HP: HP * 0.1` | Gasta 10% do HP atual, arredondado para baixo |
 | `NIVEL * 2` | Gasta o dobro do nível |
 | `EAMAX * 0.05` | Gasta 5% da EA máxima, arredondado para baixo |
 | `EA * 0.1` | Gasta 10% da EA atual, arredondado para baixo |
 | `10 * @{Cast}` | Pergunta Cast e calcula o custo |
 | `1d6 + 5` | Rola o custo e verifica a EA necessária |
+
+Separe os custos com `|` para gastar os dois recursos: `HP: 25 | EA: 10`. Cada parcela aceita sua própria fórmula ou dados; parâmetros compartilhados são perguntados uma vez. Parcelas do mesmo recurso são somadas na conferência de saldo. Se qualquer custo for inválido ou faltar um dos recursos, nenhum desconto é feito. Na própria ficha, HP e EA são gravados juntos.
 
 O custo é resolvido antes da Rolagem e dos Efeitos. Se ele usar dados, esses dados podem ser rolados antes de o sistema descobrir que o recurso escolhido é insuficiente; o restante do movimento não prossegue nesse caso.
 
@@ -721,11 +724,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.45** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.46** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.45](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.45](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.45](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.46](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.46/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.46](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.46/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.46](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.46/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)

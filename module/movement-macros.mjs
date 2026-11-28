@@ -1,4 +1,4 @@
-import { NexusFormulaEngine, parseMovementCost } from "./formula-engine.mjs";
+import { NexusFormulaEngine, parseMovementCosts } from "./formula-engine.mjs";
 import { getShikigamiInvoker } from "./shikigami.mjs";
 
 export const movementWrites = new WeakMap();
@@ -70,28 +70,30 @@ async function readyMovement(itemOrUuid) {
 
 /** Movimentos que gastam a mesma reserva aguardam os débitos anteriores. */
 async function rollWithResourceQueue(actor, item) {
-  const { resource } = parseMovementCost(item.system?.cost);
-  const payer = resource === "ea" && actor.type === "shikigami" ? getShikigamiInvoker(actor) : actor;
-  const key = `${resource}:${payer?.uuid ?? actor.uuid}`;
-  const previous = resourceRolls.get(key) ?? Promise.resolve();
-  const rolling = previous.catch(() => undefined).then(async () => {
+  const resources = [...new Set(parseMovementCosts(item.system?.cost).map(part => part.resource))].sort();
+  const invoker = actor.type === "shikigami" && resources.includes("ea") ? getShikigamiInvoker(actor) : null;
+  const keys = resources.map(resource =>
+    `${resource}:${resource === "ea" && actor.type === "shikigami" ? invoker?.uuid ?? actor.uuid : actor.uuid}`);
+  const previous = keys.map(key => resourceRolls.get(key) ?? Promise.resolve());
+  const rolling = Promise.all(previous.map(pending => pending.catch(() => undefined))).then(async () => {
     const current = await readyMovement(item.uuid);
     if (!current || current.parent.uuid !== actor.uuid) return;
-    if (parseMovementCost(current.system?.cost).resource !== resource) {
+    const currentResources = [...new Set(parseMovementCosts(current.system?.cost).map(part => part.resource))].sort();
+    if (currentResources.join() !== resources.join()) {
       warn("O recurso de custo do movimento mudou. Use o movimento novamente.");
       return;
     }
-    if (resource === "ea" && actor.type === "shikigami" && getShikigamiInvoker(current.parent) !== payer) {
+    if (resources.includes("ea") && actor.type === "shikigami" && getShikigamiInvoker(current.parent) !== invoker) {
       warn("O invocador do shikigami mudou. Use o movimento novamente.");
       return;
     }
     return NexusFormulaEngine.rollItem(current.parent, current);
   });
-  resourceRolls.set(key, rolling);
+  for (const key of keys) resourceRolls.set(key, rolling);
   try {
     return await rolling;
   } finally {
-    if (resourceRolls.get(key) === rolling) resourceRolls.delete(key);
+    for (const key of keys) if (resourceRolls.get(key) === rolling) resourceRolls.delete(key);
   }
 }
 
