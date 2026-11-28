@@ -1,9 +1,9 @@
-import { NexusFormulaEngine } from "./formula-engine.mjs";
+import { NexusFormulaEngine, parseMovementCost } from "./formula-engine.mjs";
 import { getShikigamiInvoker } from "./shikigami.mjs";
 
 export const movementWrites = new WeakMap();
 const rollingActors = new Set();
-const eaRolls = new Map();
+const resourceRolls = new Map();
 const DEFAULT_ICON = "systems/nexus-jjk/assets/icons/d20Icon.png";
 let assignments = Promise.resolve();
 let deletions = Promise.resolve();
@@ -68,29 +68,34 @@ async function readyMovement(itemOrUuid) {
   return null;
 }
 
-/** Invocador e shikigamis compartilham a fila de gasto da mesma reserva de EA. */
-async function rollWithSharedEA(actor, item) {
-  const payer = actor.type === "shikigami" ? getShikigamiInvoker(actor) : actor;
-  const key = payer?.uuid ?? actor.uuid;
-  const previous = eaRolls.get(key) ?? Promise.resolve();
+/** Movimentos que gastam a mesma reserva aguardam os débitos anteriores. */
+async function rollWithResourceQueue(actor, item) {
+  const { resource } = parseMovementCost(item.system?.cost);
+  const payer = resource === "ea" && actor.type === "shikigami" ? getShikigamiInvoker(actor) : actor;
+  const key = `${resource}:${payer?.uuid ?? actor.uuid}`;
+  const previous = resourceRolls.get(key) ?? Promise.resolve();
   const rolling = previous.catch(() => undefined).then(async () => {
     const current = await readyMovement(item.uuid);
     if (!current || current.parent.uuid !== actor.uuid) return;
-    if (actor.type === "shikigami" && getShikigamiInvoker(current.parent) !== payer) {
+    if (parseMovementCost(current.system?.cost).resource !== resource) {
+      warn("O recurso de custo do movimento mudou. Use o movimento novamente.");
+      return;
+    }
+    if (resource === "ea" && actor.type === "shikigami" && getShikigamiInvoker(current.parent) !== payer) {
       warn("O invocador do shikigami mudou. Use o movimento novamente.");
       return;
     }
     return NexusFormulaEngine.rollItem(current.parent, current);
   });
-  eaRolls.set(key, rolling);
+  resourceRolls.set(key, rolling);
   try {
     return await rolling;
   } finally {
-    if (eaRolls.get(key) === rolling) eaRolls.delete(key);
+    if (resourceRolls.get(key) === rolling) resourceRolls.delete(key);
   }
 }
 
-/** Ficha e macro compartilham a mesma trava durante prompts, rolagem e gasto de EA. */
+/** Ficha e macro compartilham a mesma trava durante prompts, rolagem e gasto. */
 export async function rollMovement(actor, itemOrUuid) {
   let key = actor?.uuid;
   let locked = false;
@@ -111,7 +116,7 @@ export async function rollMovement(actor, itemOrUuid) {
     // Uma gravação ou exclusão pode ter substituído a instância do Item enquanto aguardávamos.
     item = await readyMovement(itemOrUuid);
     if (!item || item.parent.uuid !== key) return;
-    return await rollWithSharedEA(item.parent, item);
+    return await rollWithResourceQueue(item.parent, item);
   } catch (error) {
     reportError(error);
   } finally {

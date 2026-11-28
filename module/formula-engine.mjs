@@ -59,6 +59,13 @@ function trim(value) {
   return String(value ?? "").trim();
 }
 
+export function parseMovementCost(value) {
+  const source = trim(value);
+  const prefix = source.match(/^(HP|EA)\s*:\s*/iu);
+  const resource = prefix ? prefix[1].toLowerCase() : "ea";
+  return { resource, expression: prefix ? trim(source.slice(prefix[0].length)) : source };
+}
+
 function isDiceFormula(formula) {
   return /\d+\s*d\s*\d+/iu.test(formula);
 }
@@ -133,7 +140,8 @@ function identifiers(expression) {
 
 function collectUnknownVariables(actor, attack, effect, cost = "") {
   const unknown = new Map();
-  const contents = [attack, cost, ...splitModules(effect).map(module => splitLabel(module).expression)];
+  const contents = [attack, parseMovementCost(cost).expression,
+    ...splitModules(effect).map(module => splitLabel(module).expression)];
 
   for (const original of contents) {
     if (!original || literalText(original) !== null) continue;
@@ -280,16 +288,17 @@ async function renderMovementRoll(roll) {
   return foundry.applications.handlebars.renderTemplate(roll.constructor.CHAT_TEMPLATE, context);
 }
 
-function checkAvailableEA(actor, cost) {
-  const available = Number(actor.system.ea.value) || 0;
+function checkAvailableResource(actor, resource, cost) {
+  const available = Number(actor.system[resource]?.value) || 0;
   if (cost <= available) return available;
 
-  ui.notifications.warn(`Você não tem EA suficiente. O golpe custa ${cost} EA e você tem ${available} EA.`);
+  const label = resource.toUpperCase();
+  ui.notifications.warn(`Você não tem ${label} suficiente. O golpe custa ${cost} ${label} e você tem ${available} ${label}.`);
   return null;
 }
 
-function validateEAPayer(actor, payer) {
-  if (actor.type === "shikigami") {
+function validateCostPayer(actor, payer, resource) {
+  if (resource === "ea" && actor.type === "shikigami") {
     if (!payer) throw new Error("Vincule um personagem como invocador do Shikigami para gastar EA.");
     if (getShikigamiInvoker(actor) !== payer) {
       throw new Error("O invocador do Shikigami foi alterado ou não está mais disponível. Use o movimento novamente.");
@@ -301,12 +310,15 @@ function validateEAPayer(actor, payer) {
 
 export class NexusFormulaEngine {
   static async rollItem(actor, item) {
-    const payer = actor.type === "shikigami" ? getShikigamiInvoker(actor) : actor;
+    const cost = trim(item.system.cost);
+    const { resource, expression: costExpression } = parseMovementCost(cost);
+    const resourceLabel = resource.toUpperCase();
+    const resourcePath = `system.${resource}.value`;
+    const payer = resource === "ea" && actor.type === "shikigami" ? getShikigamiInvoker(actor) : actor;
     const values = await promptVariables(actor, item);
     if (values === null) return;
 
     const attack = trim(item.system.attack);
-    const cost = trim(item.system.cost);
     const effect = trim(item.system.effect);
     const image = movementImage(item.img);
     if (!attack && !cost && !effect && !image) {
@@ -333,13 +345,13 @@ export class NexusFormulaEngine {
     };
 
     let amount = 0;
-    let previousEA;
-    let spentEA = false;
+    let previousBalance;
+    let spent = false;
     try {
       // Resolve o custo antes de rolar o ataque e os efeitos.
       let costRoll;
       if (cost) {
-        const formula = resolve(cost);
+        const formula = resolve(costExpression);
         if (isDiceFormula(formula)) {
           costRoll = await evaluateRoll(formula, "Custo");
           amount = costRoll.total;
@@ -348,11 +360,11 @@ export class NexusFormulaEngine {
           amount = value === null ? null : Math.floor(value);
         }
         if (!Number.isInteger(amount) || amount < 0) {
-          throw new Error("O custo do golpe precisa resultar em um número inteiro de EA, igual ou maior que zero.");
+          throw new Error(`O custo do golpe precisa resultar em um número inteiro de ${resourceLabel}, igual ou maior que zero.`);
         }
         if (amount > 0) {
-          validateEAPayer(actor, payer);
-          if (checkAvailableEA(payer, amount) === null) return;
+          validateCostPayer(actor, payer, resource);
+          if (checkAvailableResource(payer, resource, amount) === null) return;
         }
       }
 
@@ -364,8 +376,8 @@ export class NexusFormulaEngine {
       }
       if (cost) {
         if (costRoll) rolls.push(costRoll);
-        const html = costRoll ? await renderMovementRoll(costRoll) : escapeHTML(`${amount} EA`);
-        rows.push(movementSection("Custo em EA", html, "nexus-chat-cost"));
+        const html = costRoll ? await renderMovementRoll(costRoll) : escapeHTML(`${amount} ${resourceLabel}`);
+        rows.push(movementSection(`Custo em ${resourceLabel}`, html, "nexus-chat-cost"));
       }
       for (const module of splitModules(effect)) {
         const { label, expression } = splitLabel(module);
@@ -396,12 +408,12 @@ export class NexusFormulaEngine {
       }
 
       if (amount > 0) {
-        validateEAPayer(actor, payer);
-        previousEA = checkAvailableEA(payer, amount);
-        if (previousEA === null) return;
-        const updated = await payer.update({ "system.ea.value": previousEA - amount });
-        if (!updated) throw new Error("Não foi possível atualizar a EA do personagem.");
-        spentEA = true;
+        validateCostPayer(actor, payer, resource);
+        previousBalance = checkAvailableResource(payer, resource, amount);
+        if (previousBalance === null) return;
+        const updated = await payer.update({ [resourcePath]: previousBalance - amount });
+        if (!updated) throw new Error(`Não foi possível atualizar ${resourceLabel} do personagem.`);
+        spent = true;
       }
 
       const message = await ChatMessage.create({
@@ -414,12 +426,12 @@ export class NexusFormulaEngine {
       if (!message) throw new Error("Não foi possível publicar o golpe no chat.");
       return message;
     } catch (error) {
-      if (spentEA && Number(payer.system.ea.value) === previousEA - amount) {
+      if (spent && Number(payer.system[resource].value) === previousBalance - amount) {
         try {
-          await payer.update({ "system.ea.value": previousEA });
+          await payer.update({ [resourcePath]: previousBalance });
         } catch (restoreError) {
-          console.error("Nexus JJK | Erro ao restaurar EA", restoreError);
-          ui.notifications.error("Não foi possível devolver a EA após a falha ao publicar o golpe.");
+          console.error(`Nexus JJK | Erro ao restaurar ${resourceLabel}`, restoreError);
+          ui.notifications.error(`Não foi possível devolver ${resourceLabel} após a falha ao publicar o golpe.`);
         }
       }
       ui.notifications.error(error.message);

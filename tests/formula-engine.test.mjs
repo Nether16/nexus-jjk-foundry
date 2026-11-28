@@ -64,14 +64,15 @@ beforeEach(() => {
   };
 });
 
-function actor({ type = "character", ea = 20, owner = true } = {}) {
+function actor({ type = "character", ea = 20, hp = 100, owner = true } = {}) {
   return { id: "actor", type, isOwner: owner, weaponDamage: 7, weaponAccuracy: 3,
     system: { attributes: { forca: 3, destreza: 4 }, ea: { value: ea },
-      hp: { value: 100, max: 150 }, level: 1 },
+      hp: { value: hp, max: 150 }, level: 1 },
     async update(changes) {
       environment.updates.push(changes);
       if (environment.updateFailure) return null;
-      this.system.ea.value = changes["system.ea.value"];
+      if ("system.ea.value" in changes) this.system.ea.value = changes["system.ea.value"];
+      if ("system.hp.value" in changes) this.system.hp.value = changes["system.hp.value"];
       return this;
     }
   };
@@ -309,6 +310,141 @@ test("cancelar ou informar variável inválida interrompe sem alterações", asy
   assert.deepEqual(environment.updates, []);
 });
 
+for (const cost of ["HP: (25+10)", " hp : (25 + 10) ", "Hp:35.9"]) {
+  test(`custo ${JSON.stringify(cost)} desconta somente HP e preserva a fórmula salva`, async () => {
+    const current = actor();
+    const movement = item({ cost });
+    const message = await NexusFormulaEngine.rollItem(current, movement);
+    assert.ok(message);
+    assert.equal(current.system.hp.value, 65);
+    assert.equal(current.system.ea.value, 20);
+    assert.equal(movement.system.cost, cost);
+    assert.deepEqual(environment.updates, [{ "system.hp.value": 65 }]);
+    assert.deepEqual(environment.prompts, []);
+    assert.match(plain(message.content), /Custo em HP 35 HP/u);
+    assert.doesNotMatch(plain(message.content), /Custo em EA/u);
+  });
+}
+
+for (const cost of ["5", "EA: (2+3)", " ea : 5 "]) {
+  test(`custo ${JSON.stringify(cost)} mantém o desconto de EA`, async () => {
+    const current = actor();
+    const message = await NexusFormulaEngine.rollItem(current, item({ cost }));
+    assert.ok(message);
+    assert.equal(current.system.ea.value, 15);
+    assert.equal(current.system.hp.value, 100);
+    assert.deepEqual(environment.updates, [{ "system.ea.value": 15 }]);
+    assert.deepEqual(environment.prompts, []);
+    assert.match(plain(message.content), /Custo em EA 5 EA/u);
+  });
+}
+
+test("prefixo HP escolhe a reserva sem impedir HP e HPMAX como variáveis da expressão", async () => {
+  const current = actor();
+  const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP: HP * 0.1 + HPMAX * 0.1" }));
+  assert.ok(message);
+  assert.equal(current.system.hp.value, 75);
+  assert.equal(current.system.ea.value, 20);
+  assert.deepEqual(environment.prompts, []);
+  assert.match(plain(message.content), /Custo em HP 25 HP/u);
+});
+
+test("HP em fórmula sem prefixo continua sendo variável e o gasto continua em EA", async () => {
+  const current = actor();
+  const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP * 0.1" }));
+  assert.ok(message);
+  assert.equal(current.system.hp.value, 100);
+  assert.equal(current.system.ea.value, 10);
+  assert.deepEqual(environment.updates, [{ "system.ea.value": 10 }]);
+});
+
+test("custo de HP aceita dado e parâmetro e arredonda só o total final", async () => {
+  const current = actor();
+  environment.values = [{ value: "2.9" }];
+  const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 1d6 + @{Sacrificio}" }));
+  assert.ok(message);
+  assert.equal(current.system.hp.value, 92);
+  assert.equal(current.system.ea.value, 20);
+  assert.deepEqual(totals(message), [8]);
+  assert.equal(environment.prompts.length, 1);
+  assert.match(environment.prompts[0].content, /Sacrificio/u);
+  assert.match(plain(message.content), /Custo em HP/u);
+  assert.doesNotMatch(message.content, /Custo em EA/u);
+});
+
+test("HP insuficiente impede o ataque e a publicação sem tocar em EA", async () => {
+  const current = actor({ hp: 34 });
+  const message = await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "HP: (25+10)" }));
+  assert.equal(message, undefined);
+  assert.equal(current.system.hp.value, 34);
+  assert.equal(current.system.ea.value, 20);
+  assert.deepEqual(environment.formulas, []);
+  assert.deepEqual(environment.messages, []);
+  assert.deepEqual(environment.updates, []);
+  assert.equal(environment.warnings.length, 1);
+  assert.match(environment.warnings[0], /HP.*35.*34/u);
+});
+
+test("custo em HP igual ao saldo permite chegar a zero sem consumir EA", async () => {
+  const current = actor({ hp: 35 });
+  assert.ok(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 35" })));
+  assert.equal(current.system.hp.value, 0);
+  assert.equal(current.system.ea.value, 20);
+});
+
+test("custo de HP abaixo de um é zero e não grava reservas", async () => {
+  const current = actor({ hp: 0, owner: false });
+  const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 0.9" }));
+  assert.ok(message);
+  assert.match(plain(message.content), /Custo em HP 0 HP/u);
+  assert.deepEqual(environment.updates, []);
+  assert.equal(current.system.ea.value, 20);
+});
+
+for (const cost of ["HP:", "HP:   ", "HP: -0.2", "HP: 1 / 0", "HP: 1d0"]) {
+  test(`custo HP inválido ${JSON.stringify(cost)} não altera reservas nem publica`, async () => {
+    const current = actor();
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost })), undefined);
+    assert.equal(current.system.hp.value, 100);
+    assert.equal(current.system.ea.value, 20);
+    assert.deepEqual(environment.updates, []);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
+  });
+}
+
+for (const failure of ["throw", "cancel"]) {
+  test(`falha de chat (${failure}) devolve o HP debitado sem tocar em EA`, async () => {
+    const current = actor();
+    environment.chatFailure = failure;
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 35.9" })), undefined);
+    assert.equal(current.system.hp.value, 100);
+    assert.equal(current.system.ea.value, 20);
+    assert.deepEqual(environment.updates, [{ "system.hp.value": 65 }, { "system.hp.value": 100 }]);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
+  });
+}
+
+test("custo positivo de HP exige permissão na própria ficha", async () => {
+  const current = actor({ owner: false });
+  assert.equal(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 5" })), undefined);
+  assert.equal(current.system.hp.value, 100);
+  assert.deepEqual(environment.updates, []);
+  assert.deepEqual(environment.messages, []);
+  assert.equal(environment.errors.length, 1);
+});
+
+test("falha ao gravar HP não publica nem tenta reembolsar um débito não concluído", async () => {
+  const current = actor();
+  environment.updateFailure = true;
+  assert.equal(await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 35" })), undefined);
+  assert.deepEqual(environment.updates, [{ "system.hp.value": 65 }]);
+  assert.equal(current.system.hp.value, 100);
+  assert.equal(current.system.ea.value, 20);
+  assert.deepEqual(environment.messages, []);
+});
+
 function linkedShikigami({ ea = 50, owner = true } = {}) {
   const invoker = actor({ ea, owner });
   invoker.id = "invoker";
@@ -320,6 +456,22 @@ function linkedShikigami({ ea = 50, owner = true } = {}) {
   current.system.invokerId = invoker.id;
   delete current.system.ea;
   return { current, invoker };
+}
+
+for (const linked of [true, false]) {
+  test(`shikigami ${linked ? "vinculado" : "sem invocador"} paga HP próprio sem gastar EA do jogador`, async () => {
+    const { current, invoker } = linkedShikigami({ owner: false });
+    if (!linked) current.system.invokerId = "";
+    const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP: (25+10)" }));
+    assert.ok(message);
+    assert.equal(current.system.hp.value, 65);
+    assert.equal(invoker.system.hp.value, 100);
+    assert.equal(invoker.system.ea.value, 50);
+    assert.equal("ea" in current.system, false);
+    assert.deepEqual(environment.updates, [{ "system.hp.value": 65 }]);
+    assert.match(plain(message.content), /Custo em HP 35 HP/u);
+    assert.deepEqual(environment.errors, []);
+  });
 }
 
 test("personagem e shikigami dividem a EA: 50 menos 20 menos 20 resulta em 10", async () => {

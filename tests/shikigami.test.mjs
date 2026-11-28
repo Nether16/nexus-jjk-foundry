@@ -100,6 +100,7 @@ function trackedUpdate(actor) {
   actor.update = async changes => {
     environment.updates.push({ actor, changes });
     if ("system.ea.value" in changes) actor.system.ea.value = changes["system.ea.value"];
+    if ("system.hp.value" in changes) actor.system.hp.value = changes["system.hp.value"];
     return actor;
   };
 }
@@ -382,6 +383,96 @@ function movementFor(actor, id, { cost = "20", attack = "", effect = "" } = {}) 
 function resolveTestMovements(...movements) {
   const entries = new Map(movements.map(movement => [movement.uuid, movement]));
   globalThis.fromUuid = async uuid => entries.get(uuid);
+}
+
+test("macro com custo HP desconta do próprio shikigami mesmo sem invocador", async () => {
+  const actor = shikigami();
+  trackedUpdate(actor);
+  const movement = movementFor(actor, "hp", { cost: "HP: (25+10)" });
+  resolveTestMovements(movement);
+
+  const message = await rollMovement(null, movement.uuid);
+
+  assert.ok(message);
+  assert.equal(actor.system.hp.value, 15);
+  assert.equal("ea" in actor.system, false);
+  assert.match(message.content, /Custo em HP/u);
+  assert.match(message.content, /35 HP/u);
+  assert.deepEqual(environment.updates.map(({ actor, changes }) => ({ id: actor.id, changes })), [
+    { id: actor.id, changes: { "system.hp.value": 15 } }
+  ]);
+  assert.deepEqual(environment.errors, []);
+  assert.deepEqual(environment.warnings, []);
+});
+
+test("custo HP do jogador não bloqueia o gasto de EA do shikigami na outra reserva", async () => {
+  const master = invoker();
+  master.system.hp = { value: 100, max: 150 };
+  const actor = shikigami();
+  actor.system.invokerId = master.id;
+  trackedUpdate(master);
+  trackedUpdate(actor);
+  const own = movementFor(master, "own-hp", { cost: "HP: Bonus * 2" });
+  const summon = movementFor(actor, "summon-ea", { cost: "20" });
+  resolveTestMovements(own, summon);
+  let releasePrompt;
+  let enteredPrompt;
+  const promptEntered = new Promise(resolve => { enteredPrompt = resolve; });
+  foundry.applications.api.DialogV2.input = async () => {
+    enteredPrompt();
+    return new Promise(resolve => { releasePrompt = resolve; });
+  };
+  const first = rollMovement(null, own.uuid);
+  await promptEntered;
+  let secondFinished = false;
+  const second = rollMovement(null, summon.uuid).then(message => { secondFinished = true; return message; });
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(secondFinished, true, "o prompt de HP não ocupa a fila da EA");
+    assert.ok(await second);
+    assert.equal(master.system.ea.value, 80);
+    assert.equal(master.system.hp.value, 100);
+  } finally {
+    releasePrompt({ value: "10" });
+    await Promise.allSettled([first, second]);
+  }
+  assert.ok(await first);
+  assert.equal(master.system.hp.value, 80);
+  assert.equal(master.system.ea.value, 80);
+  assert.equal(actor.system.hp.value, 50);
+  assert.deepEqual(environment.updates.map(({ changes }) => changes), [
+    { "system.ea.value": 80 }, { "system.hp.value": 80 }
+  ]);
+  assert.deepEqual(environment.errors, []);
+});
+
+for (const failure of ["throw", "cancel"]) {
+  test(`falha de chat (${failure}) devolve HP somente ao shikigami que pagou`, async () => {
+    const master = invoker();
+    master.system.hp = { value: 100, max: 150 };
+    const actor = shikigami();
+    actor.system.invokerId = master.id;
+    trackedUpdate(master);
+    trackedUpdate(actor);
+    const movement = movementFor(actor, "hp-refund", { cost: "HP: 20" });
+    resolveTestMovements(movement);
+    ChatMessage.create = async () => {
+      if (failure === "throw") throw new Error("Falha de rede");
+      return null;
+    };
+
+    assert.equal(await rollMovement(null, movement.uuid), undefined);
+    assert.equal(actor.system.hp.value, 50);
+    assert.equal(master.system.hp.value, 100);
+    assert.equal(master.system.ea.value, 100);
+    assert.equal("ea" in actor.system, false);
+    assert.deepEqual(environment.updates.map(({ actor, changes }) => ({ id: actor.id, changes })), [
+      { id: actor.id, changes: { "system.hp.value": 30 } },
+      { id: actor.id, changes: { "system.hp.value": 50 } }
+    ]);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
+  });
 }
 
 test("movimento do shikigami debita EA do personagem vinculado e usa seus próprios atributos", async () => {

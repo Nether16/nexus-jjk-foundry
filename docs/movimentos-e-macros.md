@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.44 • Foundry VTT 14 • Revisada em 27/11/2026.
+Documentação de uso • Nexus 0.4.45 • Foundry VTT 14 • Revisada em 28/11/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -9,7 +9,7 @@ Este manual reúne os recursos implementados para montar movimentos, escrever f�
 | Recurso | Comportamento |
 |---|---|
 | Rolagem | Rola os dados e soma atributos ou outras expressões. |
-| Custo | Calcula o gasto, verifica a EA disponível e desconta da ficha. |
+| Custo | Calcula o gasto e desconta EA ou, com HP:, o HP da ficha. |
 | Efeito | Calcula e mostra um ou vários resultados, com rótulos e textos. |
 | Imagem | Publica a imagem ou o GIF do movimento junto ao resultado. |
 | Parâmetros | Pergunta valores numéricos durante a execução. |
@@ -18,7 +18,7 @@ Este manual reúne os recursos implementados para montar movimentos, escrever f�
 | Atualizações | Usa os atributos, a arma e as fórmulas atuais da ficha. |
 | Arredondamento | Arredonda cada resultado numérico final para baixo. |
 
-**Dano, cura e condições escritos em Efeito são resultados publicados no chat.** Eles não alteram automaticamente o HP de um alvo, não aplicam condições e não verificam se o ataque acertou. O recurso que o movimento desconta automaticamente é a EA indicada no campo Custo. Nos movimentos de Shikigami, o desconto sai da EA do invocador vinculado.
+**Dano, cura e condições escritos em Efeito são resultados publicados no chat.** Eles não alteram automaticamente o HP de um alvo, não aplicam condições e não verificam se o ataque acertou. O campo Custo desconta EA por padrão. Com o prefixo HP:, desconta o HP da própria ficha. Nos movimentos de Shikigami, custos em EA saem do invocador vinculado; custos em HP saem do próprio Shikigami.
 
 ## 2. Criar e preencher um movimento
 
@@ -28,7 +28,7 @@ Abra a ficha, entre em **Movimentos** e clique em **Adicionar movimento**.
 |---|---|
 | Nome | Título exibido no chat e usado ao criar o atalho. |
 | Rolagem | Expressão do teste, como `1d20 + DES`. Pode ficar vazia. |
-| Custo | Quantidade de EA ou fórmula que determina o gasto. Vazio significa sem custo. |
+| Custo | Número ou fórmula de EA. Use `HP: (25+10)` para gastar 35 HP. Vazio significa sem custo. |
 | Efeito | Fórmulas, resultados identificados e textos da habilidade. |
 | Botão de imagem | Escolhe a imagem ou o GIF por link ou pelo seletor de arquivos do Foundry. |
 | Botão de dado | Um clique executa; arrastar cria o atalho na barra. |
@@ -263,7 +263,7 @@ Os nomes podem conter espaços:
 Dano: FOR * 3 + @{Bonus do ritual}
 ```
 
-Os parâmetros aceitam números inteiros, decimais e negativos. A fórmula de Custo continua exigindo um resultado final não negativo. Cancelar a pergunta interrompe o movimento sem publicar o resultado ou gastar EA.
+Os parâmetros aceitam números inteiros, decimais e negativos. A fórmula de Custo continua exigindo um resultado final não negativo. Cancelar a pergunta interrompe o movimento sem publicar o resultado ou gastar HP ou EA.
 
 Uma variável desconhecida dentro de uma expressão como `Cast * 10` também pode gerar uma pergunta. **Prefira sempre `@{Cast}`**: essa forma funciona inclusive quando o parâmetro aparece sozinho.
 
@@ -319,28 +319,31 @@ Custo: 30
 
 Se essa linha estiver em **Efeito**, ela apenas mostra uma seção chamada Custo. Para gastar 30 EA, coloque `30` no campo **Custo** do movimento.
 
-## 11. Custo e Energia Amaldiçoada
+## 11. Custo, EA e HP
 
-Custo aceita um número fixo, uma fórmula ou dados. Personagens e Maldições gastam a própria EA; Shikigamis gastam a EA do personagem invocador vinculado:
+Custo aceita um número fixo, uma fórmula ou dados. Sem prefixo, gasta EA; EA: também é aceito. Use HP: antes da conta para gastar o HP da própria ficha. Personagens e Maldições gastam a própria EA; Shikigamis gastam a EA do invocador vinculado ou o próprio HP:
 
 | Custo | Comportamento |
 |---|---|
 | Vazio | Não cobra EA |
 | `0` | Publica custo zero, sem gasto |
 | `15` | Gasta 15 EA |
+| `EA: (25+10)` | Gasta 35 EA |
+| `HP: (25+10)` | Gasta 35 HP da própria ficha |
+| `HP: HP * 0.1` | Gasta 10% do HP atual, arredondado para baixo |
 | `NIVEL * 2` | Gasta o dobro do nível |
 | `EAMAX * 0.05` | Gasta 5% da EA máxima, arredondado para baixo |
 | `EA * 0.1` | Gasta 10% da EA atual, arredondado para baixo |
 | `10 * @{Cast}` | Pergunta Cast e calcula o custo |
 | `1d6 + 5` | Rola o custo e verifica a EA necessária |
 
-O custo é resolvido antes da Rolagem e dos Efeitos. Se ele usar dados, esses dados podem ser rolados antes de o sistema descobrir que a EA é insuficiente; o restante do movimento não prossegue nesse caso.
+O custo é resolvido antes da Rolagem e dos Efeitos. Se ele usar dados, esses dados podem ser rolados antes de o sistema descobrir que o recurso escolhido é insuficiente; o restante do movimento não prossegue nesse caso.
 
 `EAMAX` já reflete a EA máxima calculada pela ficha, incluindo o bônus de Reserva de Energia Amaldiçoada quando o personagem possui esse talento. Nas fórmulas de Shikigami, `EA` e `EAMAX` continuam valendo zero; vincular o invocador define quem paga o custo, sem copiar seus atributos para a fórmula.
 
 O resultado final do custo deve ser um inteiro não negativo após o arredondamento. Custos negativos, expressões inválidas e divisões por zero são recusados.
 
-Se faltar EA, o sistema mostra um aviso e não publica o movimento. Com EA suficiente, calcula a mensagem, desconta o custo e envia o cartão ao chat. Para cobrar um custo positivo de Shikigami, é preciso ter um invocador válido e permissão para editar a ficha dele. Custo vazio ou zero não exige desconto. Se a publicação falhar depois do desconto, o sistema tenta devolver o gasto sem sobrescrever outra alteração que tenha ocorrido na EA.
+Se faltar HP ou EA, o sistema mostra um aviso e não publica o movimento. Com saldo suficiente, calcula a mensagem, desconta o recurso escolhido e envia o cartão ao chat. Custo em HP pode levar o saldo a zero. Para cobrar EA de Shikigami, é preciso ter um invocador válido e permissão para editar a ficha dele; HP usa a própria ficha e não exige invocador. Custo vazio ou zero não exige desconto. Se a publicação falhar, o sistema tenta devolver o gasto sem sobrescrever outra alteração no saldo.
 
 ### Quando a variável EA é lida
 
@@ -415,7 +418,7 @@ Custo: 20
 
 A EA é compartilhada: se o invocador começa com 50 EA, usa um movimento de custo 20 e depois o Shikigami usa outro de custo 20, o invocador termina com **10 EA**. O cartão continua sendo publicado pelo Shikigami.
 
-Se faltar EA no invocador, o movimento é bloqueado. Custo positivo também exige vínculo válido e permissão para editar o invocador. Sem custo ou com custo zero, não há desconto. Fórmulas inválidas ou perguntas canceladas não cobram EA; uma falha na publicação tenta devolver o gasto à ficha que pagou.
+Se faltar EA no invocador, o movimento é bloqueado. Custo positivo em EA também exige vínculo válido e permissão para editar o invocador. HP: usa o HP do próprio Shikigami, sem exigir vínculo. Sem custo ou com custo zero, não há desconto. Fórmulas inválidas ou perguntas canceladas não cobram recursos; uma falha na publicação tenta devolver o gasto à ficha que pagou.
 
 As fórmulas do Shikigami consultam seus próprios atributos físicos, HP, CA e nível derivado. `JJT`, `INT`, `PER`, `FDV` e `EA` não puxam os valores do invocador; esses recursos ausentes resolvem como zero. `ARMA` e `ARMA_ACERTO` também valem zero. Sem vínculo válido, a variável numérica `NIVEL` resolve como zero.
 
@@ -711,18 +714,18 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 | Não pergunta meu parâmetro | Escreva `@{Nome}`; um nome solto pode ser tratado como texto. |
 | Pede um valor que deveria ser atributo | Confira a grafia na tabela de variáveis. |
 | Texto está sendo interpretado como conta | Use rótulo e aspas: `Nota: "seu texto"`. |
-| Não aceita meu custo | Use número ou fórmula de resultado não negativo; confira parênteses, funções e EA disponível. |
-| Mostra o custo, mas não desconta | Confira se está no campo Custo, não em Efeito; no Shikigami, confira o vínculo e a EA do invocador. |
+| Não aceita meu custo | Use número ou fórmula de resultado não negativo; confira parênteses, funções e o saldo de HP ou EA escolhido. |
+| Mostra o custo, mas não desconta | Confira se está no campo Custo, não em Efeito; no Shikigami, confira o vínculo para EA e o HP próprio para HP:. |
 | A fórmula mudou, mas o ícone da barra está antigo | A execução usa a fórmula atual; arraste novamente para atualizar a aparência do atalho. |
 | Um decimal apareceu como inteiro | O arredondamento final para baixo é automático. |
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.44** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.45** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.44](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.44/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.44](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.44/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.44](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.44/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.45](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.45](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.45](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.45/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)
