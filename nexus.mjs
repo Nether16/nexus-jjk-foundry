@@ -16,6 +16,7 @@ import { registerCompendiumReader } from "./module/compendium-reader.mjs";
 import { registerSessionXP } from "./module/session-xp.mjs";
 import { registerResourceCommands } from "./module/resource-commands.mjs";
 import { registerCriticalEffects } from "./module/critical-effects.mjs";
+import { registerKokusenTokenEffects } from "./module/kokusen-token-fx.mjs";
 
 const NEXUS_LOGO = "systems/nexus-jjk/assets/images/nexus-logo.png";
 
@@ -29,6 +30,7 @@ Hooks.once("init", () => {
   registerSessionXP();
   registerResourceCommands();
   registerCriticalEffects();
+  registerKokusenTokenEffects();
 
   CONFIG.NEXUS = {
     attributes: NEXUS_ATTRIBUTES,
