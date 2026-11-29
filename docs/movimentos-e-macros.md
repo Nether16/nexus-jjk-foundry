@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.52 • Foundry VTT 14 • Revisada em 29/11/2026.
+Documentação de uso • Nexus 0.4.53 • Foundry VTT 14 • Revisada em 29/11/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -685,6 +685,7 @@ Em uma macro de Script do mestre, `await game.nexus.promptXP()` abre a mesma jan
 Um **20 natural em um d20 ativo** abre o cartão **EFEITO CRÍTICO**. O total somado aos atributos não conta: 19 + 1 continua sendo um 19 natural. Dados descartados não contam. Nos movimentos Nexus, apenas o campo Rolagem gera essa escolha; dados de Custo e Efeito não geram críticos.
 
 - **Kokusen:** rola `1d2`. Resultado **2** anuncia **Kokusen!**, com dano ×2; resultado **1** anuncia **Crítico!**, com dano equivalente a **130%** do golpe.
+- **Outro Efeito → 130% de dano:** calcula o crítico normal diretamente (100 vira 130), sem rolar 1d2 nem conceder os bônus ou raios do Kokusen.
 - **Outro Efeito → Escolhido pelas Faíscas:** anuncia o Kokusen diretamente, usando **Escolhido pelas Faíscas** como título.
 - **Outro Efeito → Efeito Narrativo:** publica **Excelente resultado!**.
 
@@ -758,11 +759,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.52** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.53** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.52](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.52/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.52](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.52/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.52](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.52/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.53](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.53/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.53](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.53/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.53](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.53/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)

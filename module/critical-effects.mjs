@@ -80,7 +80,7 @@ function button(action, text) {
 
 function offerContent(alternatives = false, effects = [], manualDamage = "") {
   const buttons = alternatives
-    ? button("sparks", "Escolhido pelas Faíscas") + button("narrative", "Efeito Narrativo")
+    ? button("damage", "130% de dano") + button("sparks", "Escolhido pelas Faíscas") + button("narrative", "Efeito Narrativo")
     : button("kokusen", "Kokusen") + button("other", "Outro Efeito");
   return '<section class="nexus-critical-card">' +
     '<strong class="nexus-critical-title">EFEITO CRÍTICO</strong>' +
@@ -130,7 +130,7 @@ function resultContent(choice, success, rollHTML = "", damage = null) {
 }
 
 function resolvedContent(choice) {
-  const label = { kokusen: "Kokusen", sparks: "Escolhido pelas Faíscas", narrative: "Efeito Narrativo" }[choice];
+  const label = { kokusen: "Kokusen", damage: "130% de dano", sparks: "Escolhido pelas Faíscas", narrative: "Efeito Narrativo" }[choice];
   return '<section class="nexus-critical-card nexus-critical-resolved">' +
     '<strong class="nexus-critical-title">EFEITO CRÍTICO</strong>' +
     `<p class="nexus-critical-subtitle">Efeito escolhido: ${escapeHTML(label)}</p></section>`;
@@ -198,7 +198,7 @@ function resultFor(message) {
 
 /** A choice is stored on the chat document and cannot be rolled again after resolution. */
 export async function chooseCriticalEffect(messageId, choice, { baseDamage } = {}) {
-  if (!["kokusen", "other", "sparks", "narrative"].includes(choice) || choosing.has(messageId)) return;
+  if (!["kokusen", "other", "damage", "sparks", "narrative"].includes(choice) || choosing.has(messageId)) return;
   choosing.add(messageId);
   let message;
   let previous;

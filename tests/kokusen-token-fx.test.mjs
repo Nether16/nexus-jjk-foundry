@@ -116,6 +116,7 @@ test("Escolhido pelas Faíscas também produz a rajada", () => {
 for (const state of [
   { kind: "offer", choice: "kokusen", success: true },
   { kind: "result", choice: "kokusen", success: false },
+  { kind: "result", choice: "damage", success: true },
   { kind: "result", choice: "narrative", success: true },
   { kind: "result", choice: "other", success: true }
 ]) {

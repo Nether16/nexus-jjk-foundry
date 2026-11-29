@@ -108,6 +108,76 @@ test("crítico calcula o dano a partir do snapshot, sem consultar a ficha novame
   assert.equal(environment.rolls.length, 1, "apenas o d2 de Kokusen é rolado");
 });
 
+test("130% de dano exige abrir Outro Efeito antes de resolver a escolha", async () => {
+  const offer = await createCriticalOffer(message({ rolls: [d20Roll()] }));
+  assert.equal(await chooseCriticalEffect(offer.id, "damage", { baseDamage: "100" }), undefined);
+  assert.equal(critical(offer).state, "pending");
+  assert.deepEqual(environment.rolls, []);
+  assert.equal(environment.messages.length, 1, "não publica resultado por ação ainda escondida");
+  await chooseCriticalEffect(offer.id, "other");
+  assert.equal(critical(offer).state, "alternatives");
+  assert.match(offer.content, /data-nexus-critical-action="damage"/u);
+  assert.match(offer.content, /130% de dano/u);
+});
+
+test("130% de dano usa o snapshot sem dados, buffs ou efeito visual de Kokusen", async () => {
+  const effects = [{ label: "Dano:", kind: "damage", value: 100 },
+    { label: "Cura:", kind: "number", value: 20 }];
+  const source = message({ rolls: [d20Roll()], flags: { "nexus-jjk": { movementEffects: effects } } });
+  const offer = await createCriticalOffer(source);
+  await chooseCriticalEffect(offer.id, "other");
+  effects[0].value = 900;
+  const before = structuredClone(environment.actor);
+  const result = await chooseCriticalEffect(offer.id, "damage");
+  assert.ok(result);
+  assert.deepEqual(critical(result).damage, { base: 100, total: 130, multiplier: 1.3,
+    components: [{ label: "Dano:", kind: "damage", value: 100 }],
+    otherEffects: [{ label: "Cura:", kind: "number", value: 20 }] });
+  assert.equal(critical(result).choice, "damage");
+  assert.equal(critical(result).success, false, "a escolha não é um sucesso de Kokusen");
+  assert.match(result.content, /Crítico!/u);
+  assert.match(result.content, /Dano final <strong>130/u);
+  assert.match(result.content, /130%/u);
+  assert.match(result.content, /Cura:<\/strong> 20/u);
+  assert.doesNotMatch(result.content, /Kokusen!|Raios Negros|20% de diminuição|aumentados em 20%|nexus-kokusen/u);
+  assert.deepEqual(result.rolls, []);
+  assert.deepEqual(environment.rolls, [], "não consome o teste de 1d2");
+  assert.deepEqual(environment.actor, before, "não altera atributos nem recursos");
+  assert.equal(critical(offer).state, "resolved");
+  assert.equal(critical(offer).resultMessageId, result.id);
+  assert.match(offer.content, /130% de dano/u);
+});
+
+test("130% de dano reaproveita dano manual e conserva speaker, sussurro e rolagem cega", async () => {
+  const speaker = { scene: "scene", token: "token", actor: "hero", alias: "Herói" };
+  const source = message({ rolls: [d20Roll()], speaker, whisper: ["gm", "player"], blind: true });
+  const offer = await createCriticalOffer(source);
+  game.user = { id: "gm", isGM: true };
+  await chooseCriticalEffect(offer.id, "other", { baseDamage: "100" });
+  const result = await chooseCriticalEffect(offer.id, "damage");
+  assert.ok(result);
+  assert.equal(critical(result).damage.base, 100);
+  assert.equal(critical(result).damage.total, 130);
+  assert.deepEqual(result.speaker, speaker);
+  assert.deepEqual(result.whisper, source.whisper);
+  assert.equal(result.blind, true);
+  assert.deepEqual(environment.rolls, []);
+  assert.equal(environment.messages.at(-1).options, undefined, "não sobrescreve a privacidade com o modo atual");
+});
+
+test("130% de dano não pode ser executado novamente após resolver a carta", async () => {
+  const offer = await createCriticalOffer(message({ rolls: [d20Roll()] }));
+  await chooseCriticalEffect(offer.id, "other", { baseDamage: "100" });
+  const result = await chooseCriticalEffect(offer.id, "damage");
+  assert.ok(result);
+  for (const choice of ["damage", "kokusen", "sparks", "narrative", "other"]) {
+    assert.equal(await chooseCriticalEffect(offer.id, choice), undefined);
+  }
+  assert.equal(environment.messages.length, 2, "somente oferta e um resultado");
+  assert.equal(critical(offer).resultMessageId, result.id);
+  assert.deepEqual(environment.rolls, []);
+});
+
 test("Kokusen e Faíscas calculam 2x; efeito narrativo continua publicando apenas texto", async () => {
   for (const choice of ["kokusen", "sparks", "narrative"]) {
     const offer = await createCriticalOffer(message({ rolls: [d20Roll()], flags: { "nexus-jjk": {
