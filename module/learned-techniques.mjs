@@ -127,19 +127,6 @@ const catalog = [
         "content": "<h2>Utilização</h2><p>A criação de Energia Amaldiçoada Reversa consome Energia Amaldiçoada comum, sendo a quantidade convertida definida pelo próprio usuário, respeitando os valores estabelecidos na tabela de conversão.</p><p>A técnica pode ser empregada de duas formas:</p><ul><li><strong>Uso Interno:</strong> aplicado ao próprio corpo, consome uma <strong>Ação Suplementar</strong>.</li><li><strong>Uso Externo:</strong> aplicado em outro alvo, consome uma <strong>Ação Principal</strong>. Pode curar humanos ou atacar maldições.</li></ul><p><strong>Ação Ofensiva:</strong> o usuário gasta sua <strong>Ação Principal</strong> e faz um teste com seu acerto de DES para tocar o alvo. Se acertar, libera a EAR Externa e aplica seu custo e dano.</p><p><strong>Ação Curativa:</strong> o usuário gasta sua <strong>Ação Principal</strong> para aplicar a EAR em um aliado escolhido.</p><p>A Energia Reversa cura 3HP por EAR. O dano causado a maldições segue a mesma proporção.</p><h2>Exemplos de Uso</h2><p>Tuyo tentou imbuir sua EAR Externa em uma maldição. Porém ao tentar tocá-la, não obteve sucesso no acerto.</p><p>Dessa forma, sua EA não será consumida, uma vez que a aplicação de Energia Reversa não chegou a ser realizada.</p><p>Se um aliado Caído receber cura por Energia Amaldiçoada Reversa, ele é automaticamente Estabilizado e pode agir normalmente no próximo turno, conforme as regras da condição.</p><h2>Tabela O1 - Uso Interno</h2><div class=\"nexus-table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"Interno\"><table class=\"nexus-rule-table\"><caption>Interno</caption><thead><tr><th scope=\"col\">Grau</th><th scope=\"col\">Custo</th><th scope=\"col\">EAR</th></tr></thead><tbody><tr><th scope=\"row\">Grau IV</th><td>3 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau III</th><td>2 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau II</th><td>2 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau I</th><td>2 EA</td><td>1 EAR</td></tr></tbody></table></div><h2>Tabela O2 - Uso Externo</h2><div class=\"nexus-table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"Externo\"><table class=\"nexus-rule-table\"><caption>Externo</caption><thead><tr><th scope=\"col\">Grau</th><th scope=\"col\">Custo</th><th scope=\"col\">EAR</th></tr></thead><tbody><tr><th scope=\"row\">Grau IV</th><td>3 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau III</th><td>3 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau II</th><td>3 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau I</th><td>3 EA</td><td>1 EAR</td></tr></tbody></table></div><h2>Limitação de Uso</h2><ul><li>Nível 0-5: 25 EAR</li><li>Nível 5-15: 40 EAR</li><li>Nível 15+: 60 EAR</li></ul>"
       }
     ]
-  },
-  {
-    "key": "shikigamis",
-    "name": "Shikigamis",
-    "group": "Shikigamis",
-    "description": "<p>Shikigamis são entidades invocadas por Energia Amaldiçoada, por meio de uma técnica ou ritual. Eles obedecem ao invocador, mas possuem ficha e atributos próprios. Em combate, atuam de forma independente e podem sofrer dano, realizar ações e usar habilidades conforme suas características.</p>",
-    "levels": [
-      {
-        "value": 1,
-        "title": "Invocação de Shikigamis",
-        "content": "<h2>Ficha do Shikigami</h2><ul><li><strong>HP:</strong> 50 (+25 por nível)</li><li><strong>Perícia Ocultista:</strong> JJT + FDV + INT do invocador (total de pontos para distribuir)</li><li>Atributos: FOR, DEX, AGI e CONS.</li></ul><h2>Distância Máxima</h2><p>O Shikigami pode permanecer a até JJT metros do invocador. Se ultrapassar esse limite, retorna imediatamente para perto do mestre ou é desfeito, conforme a técnica utilizada.</p>"
-      }
-    ]
   }
 ];
 

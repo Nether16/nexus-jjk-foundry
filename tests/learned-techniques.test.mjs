@@ -13,7 +13,7 @@ const item = (key, level = 1) => ({ type: "technique",
 
 test("catálogo cobre as técnicas aprendidas sem criar patamares para técnicas que não os possuem", () => {
   const stages = { reforco: 2, leitura: 2, cortina: 1, expansao_dominio: 1,
-    dominio_simples: 3, cesta_vime: 1, petala_caida: 1, ear: 1, shikigamis: 1 };
+    dominio_simples: 3, cesta_vime: 1, petala_caida: 1, ear: 1 };
   assert.deepEqual(NEXUS_LEARNED_TECHNIQUES.map(technique => technique.key).sort(), Object.keys(stages).sort());
   for (const technique of NEXUS_LEARNED_TECHNIQUES) {
     assert.equal(technique.levels.length, stages[technique.key]);
