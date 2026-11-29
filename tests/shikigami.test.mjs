@@ -52,6 +52,7 @@ const { NexusCharacterData, NexusShikigamiData } = await import("../module/data-
 const { NexusActor } = await import("../module/documents.mjs");
 const { NexusFormulaEngine } = await import("../module/formula-engine.mjs");
 const { rollMovement } = await import("../module/movement-macros.mjs");
+const { adjustResource } = await import("../module/resource-commands.mjs");
 const { getShikigamiInvoker, getShikigamiReference, registerShikigamiReferenceSync } = await import("../module/shikigami.mjs");
 
 let environment;
@@ -632,6 +633,51 @@ test("movimento do shikigami debita EA do personagem vinculado e usa seus própr
   ]);
   assert.equal("ea" in actor.system, false);
   assert.deepEqual(environment.warnings, []);
+  assert.deepEqual(environment.errors, []);
+});
+
+test("comando de EA aguarda movimento misto do shikigami e relê o saldo após o gasto", async () => {
+  const master = invoker();
+  master.system.ea = { value: 50, max: 100 };
+  const actor = shikigami();
+  actor.system.invokerId = master.id;
+  trackedUpdate(actor);
+  trackedUpdate(master);
+  const movement = movementFor(actor, "mixed-with-chat", { cost: "HP: 5 | EA: Bonus * 2" });
+  resolveTestMovements(movement);
+  let releasePrompt;
+  let enteredPrompt;
+  const promptEntered = new Promise(resolve => { enteredPrompt = resolve; });
+  foundry.applications.api.DialogV2.input = async () => {
+    enteredPrompt();
+    return new Promise(resolve => { releasePrompt = resolve; });
+  };
+  const first = rollMovement(null, movement.uuid);
+  await promptEntered;
+  let commandFinished = false;
+  const second = adjustResource(master, "ea", -10).then(result => { commandFinished = true; return result; });
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(commandFinished, false, "o comando espera a reserva usada pelo movimento");
+    assert.equal(master.system.ea.value, 50);
+    assert.equal(actor.system.hp.value, 50);
+    assert.deepEqual(environment.updates, []);
+  } finally {
+    releasePrompt({ value: "10" });
+    await Promise.allSettled([first, second]);
+  }
+  assert.ok(await first);
+  const result = await second;
+  assert.equal(result.before, 30);
+  assert.equal(result.value, 20);
+  assert.equal(master.system.ea.value, 20);
+  assert.equal(actor.system.hp.value, 45);
+  assert.equal(environment.messages.length, 1);
+  assert.deepEqual(environment.updates.map(({ actor, changes }) => ({ id: actor.id, changes })), [
+    { id: actor.id, changes: { "system.hp.value": 45 } },
+    { id: master.id, changes: { "system.ea.value": 30 } },
+    { id: master.id, changes: { "system.ea.value": 20 } }
+  ]);
   assert.deepEqual(environment.errors, []);
 });
 

@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.48 • Foundry VTT 14 • Revisada em 28/11/2026.
+Documentação de uso • Nexus 0.4.49 • Foundry VTT 14 • Revisada em 28/11/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -651,6 +651,23 @@ Movimentos de fichas diferentes que gastam a EA do mesmo invocador entram em uma
 
 Essa proteção não é uma transação compartilhada entre vários usuários ou várias abas. Evite que duas pessoas operem a mesma ficha simultaneamente para gastar o mesmo recurso.
 
+### Ajustar HP e EA pelo chat
+
+Use um sinal e uma quantidade inteira:
+
+```text
+/hp -93
+/hp +32
+/ea +34
+/ea -20
+```
+
+O token selecionado tem prioridade. Sem token selecionado, o comando usa o personagem atribuído ao seu usuário. Selecione apenas um token e tenha permissão de edição da ficha. O HP e a EA ficam entre zero e o máximo; a confirmação mostra a alteração efetiva e o saldo final apenas para quem executou.
+
+Em Shikigami, `/hp` altera o HP dele; `/ea` altera a EA do invocador vinculado e exige permissão sobre as duas fichas. Os comandos e os custos dos movimentos aguardam alterações anteriores da mesma reserva para conservar os descontos.
+
+Também é possível usar esses comandos em macros de Chat. Em uma macro de Script, `await game.nexus.adjustResource(game.user.character, "hp", -93)` usa o personagem atribuído. A função recebe um documento de ator, `"hp"` ou `"ea"` e um número inteiro com sinal.
+
 ### XP da sessão
 
 O mestre escreve `/xp` no chat, informa a quantidade de XP por personagem e marca as fichas que receberão. Também pode usar `/xp 50` para abrir a janela com 50 XP já preenchidos. Confirme em **Distribuir XP**. O sistema soma a experiência, sobe de nível quando necessário e conserva o XP restante.
@@ -735,11 +752,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.48** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.49** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.48](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.48/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.48](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.48/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.48](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.48/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.49](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.49/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.49](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.49/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.49](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.49/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)

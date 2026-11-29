@@ -1,9 +1,9 @@
 import { NexusFormulaEngine, parseMovementCosts } from "./formula-engine.mjs";
 import { getShikigamiInvoker } from "./shikigami.mjs";
+import { queueResourceUpdates } from "./resource-queue.mjs";
 
 export const movementWrites = new WeakMap();
 const rollingActors = new Set();
-const resourceRolls = new Map();
 const DEFAULT_ICON = "systems/nexus-jjk/assets/icons/d20Icon.png";
 let assignments = Promise.resolve();
 let deletions = Promise.resolve();
@@ -74,8 +74,7 @@ async function rollWithResourceQueue(actor, item) {
   const invoker = actor.type === "shikigami" && resources.includes("ea") ? getShikigamiInvoker(actor) : null;
   const keys = resources.map(resource =>
     `${resource}:${resource === "ea" && actor.type === "shikigami" ? invoker?.uuid ?? actor.uuid : actor.uuid}`);
-  const previous = keys.map(key => resourceRolls.get(key) ?? Promise.resolve());
-  const rolling = Promise.all(previous.map(pending => pending.catch(() => undefined))).then(async () => {
+  return queueResourceUpdates(keys, async () => {
     const current = await readyMovement(item.uuid);
     if (!current || current.parent.uuid !== actor.uuid) return;
     const currentResources = [...new Set(parseMovementCosts(current.system?.cost).map(part => part.resource))].sort();
@@ -89,12 +88,6 @@ async function rollWithResourceQueue(actor, item) {
     }
     return NexusFormulaEngine.rollItem(current.parent, current);
   });
-  for (const key of keys) resourceRolls.set(key, rolling);
-  try {
-    return await rolling;
-  } finally {
-    for (const key of keys) if (resourceRolls.get(key) === rolling) resourceRolls.delete(key);
-  }
 }
 
 /** Ficha e macro compartilham a mesma trava durante prompts, rolagem e gasto. */

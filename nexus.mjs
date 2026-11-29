@@ -14,6 +14,7 @@ import { registerMovementMacros } from "./module/movement-macros.mjs";
 import { registerShikigamiReferenceSync } from "./module/shikigami.mjs";
 import { registerCompendiumReader } from "./module/compendium-reader.mjs";
 import { registerSessionXP } from "./module/session-xp.mjs";
+import { registerResourceCommands } from "./module/resource-commands.mjs";
 import { registerCriticalEffects } from "./module/critical-effects.mjs";
 
 const NEXUS_LOGO = "systems/nexus-jjk/assets/images/nexus-logo.png";
@@ -26,6 +27,7 @@ Hooks.once("init", () => {
   registerShikigamiReferenceSync();
   registerCompendiumReader();
   registerSessionXP();
+  registerResourceCommands();
   registerCriticalEffects();
 
   CONFIG.NEXUS = {
