@@ -5,8 +5,9 @@ import { createRequire, registerHooks } from "node:module";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import test, { beforeEach } from "node:test";
 import {
-  NexusFormulaEngine, evaluateNumeric, prepareDiceFormula, resolveFormula
+  NexusFormulaEngine, evaluateNumeric, normalizeAttackDice, prepareDiceFormula, resolveFormula
 } from "../module/formula-engine.mjs";
+import { hasCriticalD20 } from "../module/critical-effects.mjs";
 
 let environment;
 const getProperty = (object, key) => key.split(".").reduce((value, part) => value?.[part], object);
@@ -24,9 +25,9 @@ class TestRoll {
   }
   async evaluate(options) {
     environment.rollOptions.push(options);
-    const formula = this.formula.replace(/(\d+)d(\d+)/giu, (_whole, number, faces) => {
+    const formula = this.formula.replace(/(\d+)d(\d+)(kh1)?/giu, (_whole, number, faces, keepHighest) => {
       if (Number(faces) < 1) throw new Error("Dado inválido");
-      return String(Number(number) * Math.min(10, Number(faces)));
+      return String((keepHighest ? 1 : Number(number)) * Math.min(10, Number(faces)));
     });
     this.total = TestRoll.safeEval(formula);
     return this;
@@ -82,6 +83,38 @@ const item = (system = {}) => ({ name: "Golpe", img: "", system: { attack: "", c
 const totals = message => message.rolls.map(json => JSON.parse(json).total);
 const plain = html => html.replace(/<div class="dice-formula">[^]*?<\/div>/gu, "")
   .replace(/<[^>]*>/gu, " ").replace(/\s+/gu, " ").trim();
+
+test("normalizeAttackDice transforma vários d20 sem modificador em vantagem", () => {
+  for (const [formula, expected] of [
+    ["2d20", "2d20kh1"],
+    ["5d20", "5d20kh1"],
+    ["12d20", "12d20kh1"],
+    ["2D20", "2d20kh1"],
+    ["2 d 20 + DES", "2d20kh1 + DES"],
+    ["(5d20 + DES) / 2", "(5d20kh1 + DES) / 2"],
+    ["1d20 + 2d20 + 5d20", "1d20 + 2d20kh1 + 5d20kh1"]
+  ]) assert.equal(normalizeAttackDice(formula), expected, formula);
+});
+
+test("normalizeAttackDice preserva dados únicos, outras faces e modificadores explícitos", () => {
+  for (const formula of ["0d20", "1d20", "2d200", "2d6", "2d20kh1", "2d20kh2",
+    "5d20kl1", "2d20r1", "2d20!", "bonus2d20", "2d20bonus"])
+    assert.equal(normalizeAttackDice(formula), formula);
+});
+
+test("vantagem vale só para Rolagem, preservando fórmula salva, custos e efeitos", async () => {
+  const current = actor({ ea: 100 });
+  const movement = item({ attack: "5d20 + DES", cost: "5d20", effect: "Dano: 5d20" });
+  const message = await NexusFormulaEngine.rollItem(current, movement);
+  assert.ok(message);
+  assert.deepEqual(totals(message), [14, 50, 50]);
+  assert.equal(current.system.ea.value, 50);
+  assert.equal(movement.system.attack, "5d20 + DES");
+  assert.deepEqual(environment.formulas, ["floor(5d20)", "floor(5d20kh1 + 4)", "floor(5d20)"]);
+  assert.deepEqual(environment.prompts, []);
+  assert.deepEqual(message.flags["nexus-jjk"].criticalRollIndexes, [0]);
+  assert.deepEqual(environment.errors, []);
+});
 
 test("evaluateNumeric e subexpressões mantêm a precisão antes do resultado final", () => {
   assert.equal(evaluateNumeric("3 / 2"), 1.5);
@@ -855,6 +888,66 @@ test("Foundry 14 nativo: floor mantém dados, tooltip, serialização e chat con
     const explicitRoll = NativeRoll.fromJSON(explicit.rolls[0]);
     assert.equal(explicitRoll.formula, "floor(floor(1d20 / 3) + 1.9)");
     assert.equal(explicitRoll.dice[0].results[0].result, 10);
+
+    const setFaces = faces => {
+      const pending = [...faces];
+      CONFIG.Dice.randomUniform = () => {
+        assert.notEqual(pending.length, 0, "não deve lançar dados adicionais");
+        return 1 - ((pending.shift() - 0.5) / 20);
+      };
+      return () => assert.deepEqual(pending, [], "todos os dados previstos foram lançados");
+    };
+    let assertAllFacesRolled = setFaces([3, 17]);
+    const advantageMovement = item({ attack: "2d20 + DES" });
+    const advantage = await NexusFormulaEngine.rollItem(actor(), advantageMovement);
+    assertAllFacesRolled();
+    assert.deepEqual(totals(advantage), [21]);
+    assert.equal(advantageMovement.system.attack, "2d20 + DES");
+    const advantageRoll = NativeRoll.fromJSON(advantage.rolls[0]);
+    assert.equal(advantageRoll.formula, "floor(2d20kh1 + 4)");
+    assert.deepEqual(advantageRoll.dice[0].results.map(result => result.result), [3, 17]);
+    assert.deepEqual(advantageRoll.dice[0].results.filter(result => result.active).map(result => result.result), [17]);
+    assert.equal(advantageRoll.dice[0].results[0].discarded, true);
+    assert.equal((await advantageRoll._prepareChatRenderContext({ isPrivate: false })).total, 21);
+    const advantageTooltip = renderContexts.filter(render => render.template.endsWith("tooltip.hbs")).at(-1).context;
+    assert.deepEqual(advantageTooltip.parts[0].rolls.map(result => result.result), ["3", "17"]);
+    assert.match(advantageTooltip.parts[0].rolls[0].classes, /\bdiscarded\b/u);
+    assert.doesNotMatch(advantageTooltip.parts[0].rolls[1].classes, /\bdiscarded\b/u);
+    assert.deepEqual(advantage.flags["nexus-jjk"].criticalRollIndexes, [0]);
+    assert.equal(hasCriticalD20(advantage), false);
+
+    assertAllFacesRolled = setFaces([2, 11, 4, 19, 7]);
+    const fiveDiceAdvantage = await NexusFormulaEngine.rollItem(actor(), item({ attack: "5d20 + DES" }));
+    assertAllFacesRolled();
+    assert.deepEqual(totals(fiveDiceAdvantage), [23]);
+    const fiveDiceRoll = NativeRoll.fromJSON(fiveDiceAdvantage.rolls[0]);
+    assert.equal(fiveDiceRoll.dice[0].results.length, 5);
+    assert.deepEqual(fiveDiceRoll.dice[0].results.filter(result => result.active).map(result => result.result), [19]);
+    assert.equal(fiveDiceRoll.dice[0].results.filter(result => result.discarded).length, 4);
+
+    assertAllFacesRolled = setFaces([20, 3]);
+    const criticalAdvantage = await NexusFormulaEngine.rollItem(actor(), item({ attack: "2d20 + DES" }));
+    assertAllFacesRolled();
+    assert.deepEqual(totals(criticalAdvantage), [24]);
+    assert.equal(hasCriticalD20(criticalAdvantage), true);
+    assertAllFacesRolled = setFaces([20, 3]);
+    const manualDisadvantage = await new NativeRoll("2d20kl1").evaluate({ allowInteractive: false });
+    assertAllFacesRolled();
+    assert.equal(manualDisadvantage.total, 3);
+    assert.equal(hasCriticalD20({ rolls: [JSON.stringify(manualDisadvantage)] }), false);
+
+    assertAllFacesRolled = setFaces([2, 11, 4, 19, 7, 2, 11, 4, 19, 7]);
+    const summedActor = actor({ ea: 100 });
+    const summedCostAndEffect = await NexusFormulaEngine.rollItem(summedActor,
+      item({ cost: "5d20", effect: "Dano: 5d20" }));
+    assertAllFacesRolled();
+    assert.deepEqual(totals(summedCostAndEffect), [43, 43]);
+    assert.equal(summedActor.system.ea.value, 57);
+    for (const json of summedCostAndEffect.rolls) {
+      const summed = NativeRoll.fromJSON(json);
+      assert.equal(summed.formula, "floor(5d20)");
+      assert.equal(summed.dice[0].results.filter(result => result.active).length, 5);
+    }
     assert.deepEqual(environment.errors, []);
   } finally { hooks.deregister(); }
 });

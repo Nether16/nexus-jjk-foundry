@@ -267,6 +267,14 @@ function prepareDiceFormula(formula) {
   return result;
 }
 
+/** Na Rolagem, vários d20 representam vantagem e conservam só o maior. */
+export function normalizeAttackDice(formula) {
+  return String(formula ?? "").replace(
+    /(?<![\p{L}\p{N}_.])(\d+)\s*d\s*20(?![\p{L}\p{N}_!])/giu,
+    (term, count) => Number(count) > 1 ? `${count}d20kh1` : term
+  );
+}
+
 function movementImage(source) {
   if (!source) return "";
 
@@ -386,7 +394,7 @@ export class NexusFormulaEngine {
       validateBalances();
 
       if (attack) {
-        const roll = await evaluateRoll(resolve(attack), "Rolagem");
+        const roll = await evaluateRoll(normalizeAttackDice(resolve(attack)), "Rolagem");
         criticalRollIndexes.push(rolls.length);
         rolls.push(roll);
         rows.push(movementSection("Rolagem", await renderMovementRoll(roll)));

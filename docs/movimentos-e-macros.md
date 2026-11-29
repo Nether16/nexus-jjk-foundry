@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.49 • Foundry VTT 14 • Revisada em 28/11/2026.
+Documentação de uso • Nexus 0.4.50 • Foundry VTT 14 • Revisada em 28/11/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -192,6 +192,8 @@ Escreva os dados de forma contígua: quantidade, letra `d` e número de faces.
 | `1d20` | Um dado de vinte faces |
 | `2d6` | Soma de dois dados de seis faces |
 | `1d20 + DES` | Teste com Destreza |
+| `2d20 + DES` | Na Rolagem, usa o maior dos dois d20 e soma DES |
+| `5d20 + DES` | Na Rolagem, usa o maior dos cinco d20 e soma DES |
 | `2d6 + FOR` | Dois dados somados à Força |
 | `1d20 + NIVEL + JJT` | Teste com vários valores da ficha |
 | `max(1d20, 1d20) + DES` | Rola dois d20, usa o maior e soma DES |
@@ -199,11 +201,13 @@ Escreva os dados de forma contígua: quantidade, letra `d` e número de faces.
 
 Use `1d20`, sem espaços entre suas partes. `1D20` também é aceito.
 
+**No campo Rolagem, dois ou mais d20 representam vantagem:** `2d20`, `3d20`, `5d20` e outras quantidades guardam apenas o maior dado. Os bônus são somados uma vez. A fórmula salva continua igual à digitada, e o tooltip mostra os dados descartados. Nos campos Custo e Efeito, os dados continuam sendo somados normalmente.
+
 Rolagem, Custo e cada módulo de Efeito são avaliados separadamente. Escrever `1d20` em dois campos faz duas rolagens; a segunda expressão não reaproveita o resultado da primeira.
 
 ### Modificadores nativos do Foundry
 
-**Nesta versão, não use `kh`, `kl`, `dl`, rerrolagens ou explosões dentro dos campos da Nexus.** A interpretação de variáveis pode confundir esses sufixos com parâmetros e produzir um resultado incorreto. Para vantagem e desvantagem, use os exemplos com `max` e `min` acima.
+**Nesta versão, não use `kh`, `kl`, `dl`, rerrolagens ou explosões dentro dos campos da Nexus.** A interpretação de variáveis pode confundir esses sufixos com parâmetros e produzir um resultado incorreto. Para vantagem na Rolagem, use a quantidade de d20 desejada. Para desvantagem, use `min(1d20, 1d20)`; os exemplos com `max` e `min` também continuam disponíveis.
 
 O Foundry possui uma linguagem de dados mais ampla no próprio chat e em scripts. Ela não deve ser confundida com o conjunto de expressões confiáveis nos campos da Nexus. [Dados no Foundry](https://foundryvtt.com/article/dice/)
 
@@ -752,11 +756,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.49** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.50** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.49](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.49/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.49](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.49/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.49](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.49/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.50](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.50/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.50](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.50/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.50](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.50/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)
