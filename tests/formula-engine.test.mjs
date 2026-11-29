@@ -37,12 +37,17 @@ class TestRoll {
 
 beforeEach(() => {
   environment = { messages: [], updates: [], warnings: [], errors: [], formulas: [], prompts: [],
-    values: [], rollOptions: [], renderContexts: [], chatFailure: null, updateFailure: false };
+    values: [], confirmations: [], confirmationValues: [], rollOptions: [], renderContexts: [], chatFailure: null, updateFailure: false };
   globalThis.Roll = TestRoll;
   globalThis.foundry = { utils: { getProperty }, applications: { api: { DialogV2: {
     async input(options) {
       environment.prompts.push(options);
       return environment.values.length ? environment.values.shift() : { value: "0" };
+    },
+    async confirm(options) {
+      environment.confirmations.push(options);
+      const answer = environment.confirmationValues.length ? environment.confirmationValues.shift() : false;
+      return typeof answer === "function" ? answer(options) : answer;
     }
   } }, handlebars: {
     async renderTemplate(template, context) {
@@ -65,8 +70,8 @@ beforeEach(() => {
   };
 });
 
-function actor({ type = "character", ea = 20, hp = 100, owner = true } = {}) {
-  return { id: "actor", type, isOwner: owner, weaponDamage: 7, weaponAccuracy: 3,
+function actor({ type = "character", ea = 20, hp = 100, owner = true, name = "Personagem" } = {}) {
+  return { id: "actor", name, type, isOwner: owner, weaponDamage: 7, weaponAccuracy: 3,
     system: { attributes: { forca: 3, destreza: 4 }, ea: { value: ea },
       hp: { value: hp, max: 150 }, level: 1 },
     async update(changes) {
@@ -292,12 +297,139 @@ test("efeito sem rótulo numérico é dano; literal numérico continua texto", a
   assert.deepEqual(text.flags["nexus-jjk"].movementEffects, [{ label: "Dano:", kind: "text", value: "40" }]);
 });
 
-test("EA insuficiente usa o custo inteiro e impede rolar o ataque", async () => {
+test("cancelar uso com EA insuficiente considera custo inteiro e impede rolar o ataque", async () => {
   const current = actor({ ea: 2 });
   assert.equal(await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "3.9" })), undefined);
   assert.deepEqual(environment.formulas, []);
-  assert.match(environment.warnings[0], /custa 3 EA e você tem 2 EA/u);
+  assert.equal(environment.confirmations.length, 1);
+  assert.match(environment.confirmations[0].content, /3[\s\S]*2/u);
   assert.deepEqual(environment.updates, []);
+  assert.deepEqual(environment.messages, []);
+  assert.deepEqual(environment.errors, []);
+});
+
+test("confirmar custo acima da EA usa o golpe, zera EA e avisa o desmaio com nome escapado", async () => {
+  const current = actor({ ea: 70, name: 'Ching <Ling> & "Nexus"' });
+  const movement = item({ attack: "1d20 + DES", cost: "120", effect: "Dano: 40" });
+  const saved = structuredClone(movement);
+  environment.confirmationValues = [options => {
+    assert.deepEqual(environment.formulas, [], "a confirmação vem antes do ataque");
+    assert.deepEqual(environment.updates, []);
+    assert.deepEqual(environment.messages, []);
+    assert.match(options.content, /120[\s\S]*70/u);
+    return true;
+  }];
+  const message = await NexusFormulaEngine.rollItem(current, movement);
+  assert.ok(message);
+  assert.deepEqual(totals(message), [14]);
+  assert.equal(current.system.ea.value, 0);
+  assert.deepEqual(environment.updates, [{ "system.ea.value": 0 }]);
+  assert.equal(environment.confirmations.length, 1);
+  assert.match(plain(message.content), /Ching &lt;Ling&gt; &amp; &quot;Nexus&quot; está desmaiado\./u);
+  assert.doesNotMatch(message.content, /Ching <Ling>/u);
+  assert.match(plain(message.content), /Custo em EA 120 EA/u);
+  assert.deepEqual(movement, saved);
+  assert.deepEqual(environment.errors, []);
+});
+
+for (const answer of [false, null]) {
+  test(`recusar ou fechar confirmação (${answer}) não lança, não cobra e não publica desmaio`, async () => {
+    const current = actor({ ea: 70 });
+    environment.confirmationValues = [answer];
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "120" })), undefined);
+    assert.equal(current.system.ea.value, 70);
+    assert.equal(environment.confirmations.length, 1);
+    assert.deepEqual(environment.formulas, []);
+    assert.deepEqual(environment.updates, []);
+    assert.deepEqual(environment.messages, []);
+    assert.deepEqual(environment.errors, []);
+  });
+}
+
+for (const ea of [120, 150]) {
+  test(`EA suficiente (${ea}) mantém uso normal sem confirmação nem aviso de desmaio`, async () => {
+    const current = actor({ ea });
+    const message = await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "120" }));
+    assert.ok(message);
+    assert.equal(current.system.ea.value, ea - 120);
+    assert.deepEqual(environment.confirmations, []);
+    assert.doesNotMatch(message.content, /desmaiado/iu);
+  });
+}
+
+for (const ea of [5, 140]) {
+  test(`revalida EA alterada durante confirmação (${ea}) sem saldo negativo nem desmaio indevido`, async () => {
+    const current = actor({ ea: 70 });
+    environment.confirmationValues = [() => { current.system.ea.value = ea; return true; }];
+    const message = await NexusFormulaEngine.rollItem(current, item({ cost: "120" }));
+    assert.ok(message);
+    assert.equal(current.system.ea.value, Math.max(0, ea - 120));
+    assert.deepEqual(environment.updates, [{ "system.ea.value": Math.max(0, ea - 120) }]);
+    assert.equal(environment.confirmations.length, 1);
+    if (ea < 120) assert.match(plain(message.content), /Personagem está desmaiado\./u);
+    else assert.doesNotMatch(message.content, /desmaiado/iu);
+  });
+}
+
+for (const failure of ["throw", "cancel"]) {
+  test(`falha no chat (${failure}) devolve só os 70 EA realmente gastos ao forçar custo 120`, async () => {
+    const current = actor({ ea: 70 });
+    environment.confirmationValues = [true];
+    environment.chatFailure = failure;
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ cost: "120" })), undefined);
+    assert.equal(current.system.ea.value, 70);
+    assert.deepEqual(environment.updates, [{ "system.ea.value": 0 }, { "system.ea.value": 70 }]);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
+  });
+}
+
+test("EA forçada e custo de HP são gravados juntos e só o restante de EA é debitado", async () => {
+  const current = actor({ ea: 70 });
+  environment.confirmationValues = [true];
+  const message = await NexusFormulaEngine.rollItem(current, item({ cost: "HP: 25 | EA: 120" }));
+  assert.ok(message);
+  assert.equal(current.system.hp.value, 75);
+  assert.equal(current.system.ea.value, 0);
+  assert.deepEqual(environment.updates, [{ "system.hp.value": 75, "system.ea.value": 0 }]);
+  assert.match(plain(message.content), /Personagem está desmaiado\./u);
+});
+
+for (const cost of ["HP: 25 | EA: 120", "EA: 120 | HP: 25"]) {
+  test(`HP insuficiente bloqueia antes de oferecer desmaio: ${cost}`, async () => {
+    const current = actor({ hp: 24, ea: 70 });
+    environment.confirmationValues = [true];
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost })), undefined);
+    assert.deepEqual(environment.confirmations, []);
+    assert.deepEqual(environment.formulas, []);
+    assert.deepEqual(environment.updates, []);
+    assert.deepEqual(environment.messages, []);
+    assert.match(environment.warnings[0], /HP/u);
+  });
+}
+
+test("custo com dados é resolvido uma só vez antes da confirmação", async () => {
+  const current = actor({ ea: 70 });
+  environment.confirmationValues = [() => {
+    assert.deepEqual(environment.formulas, ["floor(12d10)"]);
+    return true;
+  }];
+  const message = await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "12d10" }));
+  assert.ok(message);
+  assert.deepEqual(totals(message), [10, 120]);
+  assert.deepEqual(environment.formulas, ["floor(12d10)", "floor(1d20)"]);
+  assert.equal(current.system.ea.value, 0);
+});
+
+test("permissão revogada durante confirmação impede lançamento e débito", async () => {
+  const current = actor({ ea: 70 });
+  environment.confirmationValues = [() => { current.isOwner = false; return true; }];
+  assert.equal(await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "120" })), undefined);
+  assert.equal(current.system.ea.value, 70);
+  assert.deepEqual(environment.formulas, []);
+  assert.deepEqual(environment.updates, []);
+  assert.deepEqual(environment.messages, []);
+  assert.equal(environment.errors.length, 1);
 });
 
 test("custo fracionário menor que um é zero, sem escrita de EA", async () => {
@@ -528,7 +660,8 @@ for (const balances of [{ hp: 24, ea: 20 }, { hp: 100, ea: 9 }]) {
     assert.deepEqual(environment.updates, []);
     assert.deepEqual(environment.formulas, []);
     assert.deepEqual(environment.messages, []);
-    assert.equal(environment.warnings.length, 1);
+    assert.equal(environment.warnings.length, balances.hp < 25 ? 1 : 0);
+    assert.equal(environment.confirmations.length, balances.ea < 10 ? 1 : 0);
   });
 }
 
@@ -696,16 +829,54 @@ test("personagem e shikigami dividem a EA: 50 menos 20 menos 20 resulta em 10", 
   assert.deepEqual(totals(message), [13], "ataque continua usando o atributo do shikigami");
 });
 
-test("EA insuficiente do invocador bloqueia o movimento antes do ataque e do chat", async () => {
+test("cancelar uso com EA insuficiente do invocador impede o ataque e o chat", async () => {
   const { current, invoker } = linkedShikigami({ ea: 10 });
   assert.equal(await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "20" })), undefined);
   assert.equal(invoker.system.ea.value, 10);
   assert.deepEqual(environment.formulas, []);
   assert.deepEqual(environment.messages, []);
   assert.deepEqual(environment.updates, []);
-  assert.equal(environment.warnings.length, 1);
-  assert.match(environment.warnings[0], /20.*10/u);
+  assert.equal(environment.confirmations.length, 1);
+  assert.match(environment.confirmations[0].content, /20[\s\S]*10/u);
 });
+
+test("shikigami com custo acima da EA zera o invocador e anuncia o desmaio dele", async () => {
+  const { current, invoker } = linkedShikigami({ ea: 70 });
+  current.name = "Shikigami";
+  invoker.name = "Invocador <Nexus>";
+  environment.confirmationValues = [true];
+  const message = await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "120" }));
+  assert.ok(message);
+  assert.equal(invoker.system.ea.value, 0);
+  assert.equal("ea" in current.system, false);
+  assert.equal(current.system.hp.value, 100);
+  assert.deepEqual(environment.updates, [{ "system.ea.value": 0 }]);
+  assert.deepEqual(message.speaker, { actor: "summon" });
+  assert.match(plain(message.content), /Invocador &lt;Nexus&gt; está desmaiado\./u);
+  assert.doesNotMatch(plain(message.content), /Shikigami está desmaiado/u);
+});
+
+for (const changed of ["vínculo", "permissão do invocador", "permissão do shikigami"]) {
+  test(`revalida ${changed} após confirmação de EA insuficiente`, async () => {
+    const { current, invoker } = linkedShikigami({ ea: 70 });
+    const other = actor({ ea: 150 });
+    other.id = "other";
+    game.actors.set(other.id, other);
+    environment.confirmationValues = [() => {
+      if (changed === "vínculo") current.system.invokerId = other.id;
+      if (changed === "permissão do invocador") invoker.isOwner = false;
+      if (changed === "permissão do shikigami") current.isOwner = false;
+      return true;
+    }];
+    assert.equal(await NexusFormulaEngine.rollItem(current, item({ attack: "1d20", cost: "120" })), undefined);
+    assert.equal(invoker.system.ea.value, 70);
+    assert.equal(other.system.ea.value, 150);
+    assert.deepEqual(environment.formulas, []);
+    assert.deepEqual(environment.updates, []);
+    assert.deepEqual(environment.messages, []);
+    assert.equal(environment.errors.length, 1);
+  });
+}
 
 test("custo do shikigami resolve variáveis, atributos próprios e floor antes de debitar o invocador", async () => {
   const { current, invoker } = linkedShikigami();

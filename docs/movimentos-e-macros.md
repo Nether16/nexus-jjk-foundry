@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.50 • Foundry VTT 14 • Revisada em 28/11/2026.
+Documentação de uso • Nexus 0.4.51 • Foundry VTT 14 • Revisada em 28/11/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -353,15 +353,15 @@ Custo aceita um número fixo, uma fórmula ou dados. Sem prefixo, gasta EA; EA: 
 | `10 * @{Cast}` | Pergunta Cast e calcula o custo |
 | `1d6 + 5` | Rola o custo e verifica a EA necessária |
 
-Separe os custos com `|` para gastar os dois recursos: `HP: 25 | EA: 10`. Cada parcela aceita sua própria fórmula ou dados; parâmetros compartilhados são perguntados uma vez. Parcelas do mesmo recurso são somadas na conferência de saldo. Se qualquer custo for inválido ou faltar um dos recursos, nenhum desconto é feito. Na própria ficha, HP e EA são gravados juntos.
+Separe os custos com `|` para gastar os dois recursos: `HP: 25 | EA: 10`. Cada parcela aceita sua própria fórmula ou dados; parâmetros compartilhados são perguntados uma vez. Parcelas do mesmo recurso são somadas na conferência de saldo. Se qualquer custo for inválido ou faltar HP, nenhum desconto é feito. Se faltar apenas EA, uma confirmação permite usar o movimento, zerar a EA e desmaiar; cancelar não gasta nenhum recurso. Na própria ficha, HP e EA são gravados juntos.
 
-O custo é resolvido antes da Rolagem e dos Efeitos. Se ele usar dados, esses dados podem ser rolados antes de o sistema descobrir que o recurso escolhido é insuficiente; o restante do movimento não prossegue nesse caso.
+O custo é resolvido antes da Rolagem e dos Efeitos. Se ele usar dados, esses dados podem ser rolados antes de conferir o saldo. HP insuficiente interrompe o uso; EA insuficiente abre a confirmação antes de continuar.
 
 `EAMAX` já reflete a EA máxima calculada pela ficha, incluindo o bônus de Reserva de Energia Amaldiçoada quando o personagem possui esse talento. Nas fórmulas de Shikigami, `EA` e `EAMAX` continuam valendo zero; vincular o invocador define quem paga o custo, sem copiar seus atributos para a fórmula.
 
 O resultado final do custo deve ser um inteiro não negativo após o arredondamento. Custos negativos, expressões inválidas e divisões por zero são recusados.
 
-Se faltar HP ou EA, o sistema mostra um aviso e não publica o movimento. Com saldo suficiente, calcula a mensagem, desconta o recurso escolhido e envia o cartão ao chat. Custo em HP pode levar o saldo a zero. Para cobrar EA de Shikigami, é preciso ter um invocador válido e permissão para editar a ficha dele; HP usa a própria ficha e não exige invocador. Custo vazio ou zero não exige desconto. Se a publicação falhar, o sistema tenta devolver o gasto sem sobrescrever outra alteração no saldo.
+Se faltar HP, o sistema mostra um aviso e não publica o movimento. Se faltar EA, a janela mostra o custo e a reserva atual e oferece Usar e desmaiar ou Cancelar. Confirmar executa o movimento, zera a EA e acrescenta ao cartão a mensagem “Nome está desmaiado.”, usando o nome de quem pagou a EA. Cancelar ou fechar a janela não gasta recursos nem publica o golpe. Com EA suficiente, o uso segue normalmente, sem essa confirmação. Custo em HP pode levar o saldo a zero. Para cobrar EA de Shikigami, é preciso ter um invocador válido e permissão para editar a ficha dele; HP usa a própria ficha e não exige invocador. Custo vazio ou zero não exige desconto. Se a publicação falhar, o sistema tenta devolver o gasto sem sobrescrever outra alteração no saldo.
 
 ### Quando a variável EA é lida
 
@@ -436,7 +436,7 @@ Custo: 20
 
 A EA é compartilhada: se o invocador começa com 50 EA, usa um movimento de custo 20 e depois o Shikigami usa outro de custo 20, o invocador termina com **10 EA**. O cartão continua sendo publicado pelo Shikigami.
 
-Se faltar EA no invocador, o movimento é bloqueado. Custo positivo em EA também exige vínculo válido e permissão para editar o invocador. HP: usa o HP do próprio Shikigami, sem exigir vínculo. Sem custo ou com custo zero, não há desconto. Fórmulas inválidas ou perguntas canceladas não cobram recursos; uma falha na publicação tenta devolver o gasto à ficha que pagou.
+Se faltar EA no invocador, a confirmação permite zerar a EA dele e usar o movimento; o cartão informa que o invocador está desmaiado. Custo positivo em EA também exige vínculo válido e permissão para editar o invocador. HP: usa o HP do próprio Shikigami, sem exigir vínculo. Sem custo ou com custo zero, não há desconto. Fórmulas inválidas ou perguntas canceladas não cobram recursos; uma falha na publicação tenta devolver o gasto à ficha que pagou.
 
 As fórmulas do Shikigami consultam seus próprios atributos físicos, HP, CA e nível derivado. `JJT`, `INT`, `PER`, `FDV` e `EA` não puxam os valores do invocador; esses recursos ausentes resolvem como zero. `ARMA` e `ARMA_ACERTO` também valem zero. Sem vínculo válido, a variável numérica `NIVEL` resolve como zero.
 
@@ -756,11 +756,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.50** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.51** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.50](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.50/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.50](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.50/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.50](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.50/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.51](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.51/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.51](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.51/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.51](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.51/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)

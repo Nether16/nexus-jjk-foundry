@@ -360,13 +360,44 @@ export class NexusFormulaEngine {
 
     const totals = new Map();
     const payments = [];
-    const balanceFor = charge => {
+    const overdrawConsents = new Set();
+    const availableFor = charge => {
       validateCostPayer(actor, charge.payer, charge.resource);
+      return Math.max(0, Number(charge.payer.system[charge.resource]?.value) || 0);
+    };
+    const balanceFor = charge => {
+      const available = availableFor(charge);
+      if (charge.amount <= available || overdrawConsents.has(charge)) return available;
       const balance = checkAvailableResource(charge.payer, charge.resource, charge.amount);
       if (balance === null) throw INSUFFICIENT_COST;
       return balance;
     };
-    const validateBalances = () => {
+    const confirmEAOverdraw = async charge => {
+      if (charge.resource !== "ea" || overdrawConsents.has(charge)) return;
+      const available = availableFor(charge);
+      if (charge.amount <= available) return;
+      const name = escapeHTML(charge.payer.name || "Personagem");
+      const accepted = await foundry.applications.api.DialogV2.confirm({
+        window: { title: "EA insuficiente" },
+        content: `<p><strong>${escapeHTML(item.name || "Movimento")}</strong> custa ${charge.amount} EA, ` +
+          `mas <strong>${name}</strong> tem ${available} EA.</p>` +
+          `<p>Você pode usar o movimento, mas a EA será zerada e <strong>${name} desmaiará</strong>. Deseja continuar?</p>`,
+        yes: { label: "Usar e desmaiar" },
+        no: { label: "Cancelar" },
+        modal: true,
+        rejectClose: false
+      });
+      if (accepted !== true) throw INSUFFICIENT_COST;
+      overdrawConsents.add(charge);
+    };
+    const validateBalances = async () => {
+      // Não oferece gastar a última EA se o HP ou as permissões já impedem o uso.
+      for (const charge of totals.values()) if (charge.amount > 0) availableFor(charge);
+      for (const charge of totals.values()) {
+        if (charge.amount > 0 && charge.resource !== "ea") balanceFor(charge);
+      }
+      for (const charge of totals.values()) if (charge.amount > 0) await confirmEAOverdraw(charge);
+      // A ficha ou o vínculo podem ter mudado enquanto o modal estava aberto.
       for (const charge of totals.values()) if (charge.amount > 0) balanceFor(charge);
     };
     try {
@@ -391,7 +422,7 @@ export class NexusFormulaEngine {
         }
         totals.set(part.resource, { resource: part.resource, payer: part.payer, amount: total });
       }
-      validateBalances();
+      await validateBalances();
 
       if (attack) {
         const roll = await evaluateRoll(normalizeAttackDice(resolve(attack)), "Rolagem");
@@ -434,7 +465,7 @@ export class NexusFormulaEngine {
       }
 
       // Revalida tudo antes de gravar; no mesmo ator, HP e EA vão juntos.
-      validateBalances();
+      await validateBalances();
       const groups = new Map();
       for (const charge of totals.values()) {
         if (charge.amount <= 0) continue;
@@ -442,12 +473,22 @@ export class NexusFormulaEngine {
         groups.get(charge.payer).push(charge);
       }
       for (const [payer, charges] of groups) {
-        const entries = charges.map(charge => ({ ...charge, previous: balanceFor(charge) }));
+        for (const charge of charges) await confirmEAOverdraw(charge);
+        const entries = charges.map(charge => {
+          const previous = balanceFor(charge);
+          return { ...charge, previous, next: Math.max(0, previous - charge.amount) };
+        });
         const changes = Object.fromEntries(entries.map(entry =>
-          [`system.${entry.resource}.value`, entry.previous - entry.amount]));
+          [`system.${entry.resource}.value`, entry.next]));
         const updated = await payer.update(changes);
         if (!updated) throw new Error("Não foi possível atualizar os recursos do personagem.");
         payments.push({ payer, entries });
+      }
+
+      for (const { payer, entries } of payments) {
+        if (!entries.some(entry => entry.resource === "ea" && entry.amount > entry.previous)) continue;
+        rows.push(movementSection("", `<strong>${escapeHTML(payer.name || "Personagem")} está desmaiado.</strong>`,
+          "nexus-chat-exhaustion"));
       }
 
       const message = await ChatMessage.create({
@@ -463,7 +504,7 @@ export class NexusFormulaEngine {
       // Pagadores distintos exigem compensação se uma gravação ou o chat falhar.
       for (const { payer, entries } of payments.reverse()) {
         const unchanged = entries.filter(entry =>
-          Number(payer.system[entry.resource].value) === entry.previous - entry.amount);
+          Number(payer.system[entry.resource].value) === entry.next);
         if (!unchanged.length) continue;
         try {
           const restored = await payer.update(Object.fromEntries(unchanged.map(entry =>

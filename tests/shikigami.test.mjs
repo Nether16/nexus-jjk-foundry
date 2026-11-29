@@ -57,7 +57,8 @@ const { getShikigamiInvoker, getShikigamiReference, registerShikigamiReferenceSy
 
 let environment;
 beforeEach(() => {
-  environment = { warnings: [], errors: [], messages: [], updates: [], rolls: [], prompts: [] };
+  environment = { warnings: [], errors: [], messages: [], updates: [], rolls: [], prompts: [],
+    confirmations: [], confirmationValues: [] };
   globalThis.game = { user: { id: "gm", isGM: true }, actors: new Collection(),
     settings: { get: () => "public" } };
   globalThis.ui = { notifications: {
@@ -79,7 +80,12 @@ beforeEach(() => {
     async _prepareChatRenderContext() { return { formula: this.formula, total: this.total, tooltip: "" }; }
   };
   foundry.applications = { api: { DialogV2: {
-    async input(options) { environment.prompts.push(options); return { value: "1" }; }
+    async input(options) { environment.prompts.push(options); return { value: "1" }; },
+    async confirm(options) {
+      environment.confirmations.push(options);
+      const answer = environment.confirmationValues.length ? environment.confirmationValues.shift() : false;
+      return typeof answer === "function" ? answer(options) : answer;
+    }
   } }, handlebars: { async renderTemplate(_template, context) { return `<span>${context.total}</span>`; } } };
 });
 
@@ -430,7 +436,7 @@ test("macro com custo misto cobra HP do shikigami e EA do invocador", async () =
   assert.deepEqual(environment.warnings, []);
 });
 
-test("macro mista não cobra nenhuma reserva se faltar HP ou EA", async () => {
+test("macro mista não cobra se faltar HP ou cancelar uso com EA insuficiente", async () => {
   for (const [hp, ea] of [[24, 100], [50, 9]]) {
     const master = invoker(`short-${hp}-${ea}`);
     master.system.ea.value = ea;
@@ -449,9 +455,10 @@ test("macro mista não cobra nenhuma reserva se faltar HP ou EA", async () => {
   assert.deepEqual(environment.updates, []);
   assert.deepEqual(environment.messages, []);
   assert.deepEqual(environment.rolls, [], "saldo insuficiente bloqueia antes do ataque");
-  assert.equal(environment.warnings.length, 2);
+  assert.equal(environment.warnings.length, 1);
   assert.match(environment.warnings[0], /HP suficiente/iu);
-  assert.match(environment.warnings[1], /EA suficiente/iu);
+  assert.equal(environment.confirmations.length, 1);
+  assert.match(environment.confirmations[0].content, /10 EA[\s\S]*9 EA/u);
   assert.deepEqual(environment.errors, []);
 });
 
@@ -716,7 +723,7 @@ test("player e shikigami simultâneos aguardam o mesmo saldo de EA sem perder d�
   assert.deepEqual(environment.errors, []);
 });
 
-test("fila compartilhada bloqueia o segundo movimento se a primeira rolagem esgotou a EA", async () => {
+test("fila compartilhada oferece o saldo restante e cancelar impede o segundo movimento", async () => {
   const master = invoker();
   master.system.ea.value = 30;
   const actor = shikigami();
@@ -741,7 +748,68 @@ test("fila compartilhada bloqueia o segundo movimento se a primeira rolagem esgo
   assert.equal(master.system.ea.value, 10);
   assert.equal(environment.messages.length, 1);
   assert.deepEqual(environment.rolls, [], "segundo ataque não chega a rolar");
-  assert.equal(environment.warnings.length, 1);
+  assert.equal(environment.confirmations.length, 1);
+  assert.match(environment.confirmations[0].content, /20 EA[\s\S]*10 EA/u);
+  assert.deepEqual(environment.warnings, []);
+  assert.deepEqual(environment.errors, []);
+});
+
+test("confirmar EA insuficiente pela macro mantém a fila reservada até zerar o invocador", async () => {
+  const master = invoker();
+  master.name = "Invocador <Nexus>";
+  master.system.ea = { value: 70, max: 150 };
+  const actor = shikigami();
+  actor.system.invokerId = master.id;
+  trackedUpdate(actor);
+  trackedUpdate(master);
+  const movement = movementFor(actor, "overdraw", { cost: "HP: 5 | EA: 120", attack: "1d20 + FOR" });
+  resolveTestMovements(movement);
+  let releaseConfirmation;
+  let enteredConfirmation;
+  const confirmationEntered = new Promise(resolve => { enteredConfirmation = resolve; });
+  environment.confirmationValues = [options => {
+    assert.match(options.content, /120 EA[\s\S]*70 EA/u);
+    enteredConfirmation();
+    return new Promise(resolve => { releaseConfirmation = resolve; });
+  }];
+
+  const first = rollMovement(null, movement.uuid);
+  await confirmationEntered;
+  let commandFinished = false;
+  const second = adjustResource(master, "ea", 30).then(result => { commandFinished = true; return result; });
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(commandFinished, false, "o comando de EA aguarda a decisão do movimento");
+    assert.equal(master.system.ea.value, 70);
+    assert.equal(actor.system.hp.value, 50);
+    assert.deepEqual(environment.rolls, [], "não lança o ataque antes da confirmação");
+    assert.deepEqual(environment.updates, []);
+    assert.deepEqual(environment.messages, []);
+  } finally {
+    releaseConfirmation(true);
+    await Promise.allSettled([first, second]);
+  }
+
+  const message = await first;
+  assert.ok(message);
+  assert.match(message.content, /Invocador &lt;Nexus&gt; está desmaiado\./u);
+  assert.doesNotMatch(message.content, /Invocador <Nexus>/u);
+  assert.deepEqual(message.speaker, { actor: actor.id });
+  assert.equal(actor.system.hp.value, 45);
+  assert.equal("ea" in actor.system, false);
+  const result = await second;
+  assert.equal(result.before, 0, "a recuperação acontece depois de o movimento zerar a EA");
+  assert.equal(result.value, 30);
+  assert.equal(master.system.ea.value, 30);
+  assert.deepEqual(environment.updates.map(({ actor, changes }) => ({ id: actor.id, changes })), [
+    { id: actor.id, changes: { "system.hp.value": 45 } },
+    { id: master.id, changes: { "system.ea.value": 0 } },
+    { id: master.id, changes: { "system.ea.value": 30 } }
+  ]);
+  assert.equal(environment.confirmations.length, 1);
+  assert.equal(environment.messages.length, 1);
+  assert.deepEqual(environment.errors, []);
+  assert.deepEqual(environment.warnings, []);
 });
 
 test("dois shikigamis vinculados ao mesmo invocador usam a mesma fila de EA", async () => {
