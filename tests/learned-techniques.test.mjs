@@ -12,7 +12,7 @@ const item = (key, level = 1) => ({ type: "technique",
   flags: { "nexus-jjk": { learnedTechnique: { key, level } } } });
 
 test("catálogo cobre as técnicas aprendidas sem criar patamares para técnicas que não os possuem", () => {
-  const stages = { reforco: 2, leitura: 2, cortina: 1, expansao_dominio: 1,
+  const stages = { battojutsu: 1, naturalmente_reverso: 1, reforco: 2, leitura: 2, cortina: 1, expansao_dominio: 1,
     dominio_simples: 3, cesta_vime: 1, petala_caida: 1, ear: 1 };
   assert.deepEqual(NEXUS_LEARNED_TECHNIQUES.map(technique => technique.key).sort(), Object.keys(stages).sort());
   for (const technique of NEXUS_LEARNED_TECHNIQUES) {
@@ -21,6 +21,30 @@ test("catálogo cobre as técnicas aprendidas sem criar patamares para técnicas
     assert.ok(technique.name && technique.group && technique.description);
     assert.ok(technique.levels.every(stage => stage.title && stage.content));
   }
+});
+
+test("Battojutsu tem opção própria e conserva o primeiro patamar legado do Domínio Simples", () => {
+  const batto = learnedTechniqueData("battojutsu");
+  assert.equal(batto.name, "Battojutsu");
+  assert.equal(entry("battojutsu").group, "Técnicas Base");
+  assert.equal(entry("battojutsu").levels[0].content, entry("dominio_simples").levels[0].content);
+  assert.match(batto.system.description, /Sem Inata/u);
+  assert.match(batto.system.description, /50 EA \(\+20 por nível\)/u);
+  assert.match(batto.system.description, /Manutenção/u);
+  assert.equal(getLearnedTechniqueView(item("battojutsu")).hasLearnedLevels, false);
+  assert.equal(getLearnedTechniqueView(item("dominio_simples", 3)).visibleLearnedLevels.length, 3);
+});
+
+test("Naturalmente Reverso conserva usos, tabelas e seu limite de 80 EAR", () => {
+  const natural = learnedTechniqueData("naturalmente_reverso");
+  assert.equal(natural.name, "Naturalmente Reverso");
+  assert.equal(entry("naturalmente_reverso").group, "Técnicas Base");
+  for (const text of ["Uso interno", "Uso externo ofensivo", "3 HP para cada EAR", "estabilizado", "80 EAR",
+    "Tabela 01 — Uso interno", "Tabela 02 — Uso externo", "Grau IV", "Grau III", "Grau II", "Grau I"])
+    assert.ok(natural.system.description.includes(text), text);
+  assert.equal(getLearnedTechniqueView(item("naturalmente_reverso")).hasLearnedLevels, false);
+  assert.equal(getLearnedTechnique(JSON.parse(JSON.stringify(natural))).key, "naturalmente_reverso");
+  assert.equal(entry("ear").name, "Energia Amaldiçoada Reversa (EAR)");
 });
 
 test("Reforço conserva tabelas ofensiva e defensiva e o segundo patamar de Energia Única", () => {
@@ -225,6 +249,25 @@ test("Adicionar aprendida cria item com patamar escolhido e descrição das regr
   assert.equal(getLearnedTechnique(current).level, 2);
   assert.match(current.system.description, /Energia Única/u);
   assert.equal(calls.errors.length, 0);
+});
+
+test("seletor de técnicas base adiciona Battojutsu e Naturalmente Reverso sem alterar a origem", async t => {
+  const { calls, actor, sheet, actions } = await setup(t);
+  const before = structuredClone(actor.system);
+  for (const key of ["battojutsu", "naturalmente_reverso"]) {
+    calls.choices.push("learned");
+    calls.selections.push({ technique: `${key}:1` });
+    await actions.createItem.call(sheet, event(), addTarget());
+    const picker = calls.pickers.at(-1).content;
+    assert.match(picker, /optgroup label="Técnicas Base"/u);
+    assert.ok(picker.includes(`value="${key}:1"`));
+    const current = actor.items.find(current => getLearnedTechnique(current)?.key === key);
+    assert.equal(current.name, entry(key).name);
+    assert.equal(current.system.description, learnedTechniqueData(key).system.description);
+  }
+  assert.equal(actor.items.size, 2);
+  assert.deepEqual(actor.system, before);
+  assert.deepEqual(calls.errors, []);
 });
 
 for (const atPicker of [false, true]) {

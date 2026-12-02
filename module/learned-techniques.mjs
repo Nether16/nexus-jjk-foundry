@@ -5,6 +5,32 @@
  */
 const catalog = [
   {
+    "key": "battojutsu",
+    "name": "Battojutsu",
+    "group": "Técnicas Base",
+    "description": "<p>O Estilo das Sombras é uma escola de técnicas treináveis, criada para permitir que feiticeiros sem Técnica Inata enfrentem adversários mais poderosos com disciplina, precisão e domínio da Energia Amaldiçoada.</p><p>É exclusivo para personagens <strong>Sem Inata</strong> e exige dedicação ao aperfeiçoamento do combate puro. Um <strong>Voto Vinculativo</strong> impede o usuário de transmitir ou ensinar o estilo a qualquer outra pessoa, independentemente de sua evolução.</p><p>Seus praticantes usam técnicas derivadas do <strong>Domínio Simples</strong> para fortalecer ataques, reações e outras capacidades de combate, em vez de recorrer a habilidades sobrenaturais complexas.</p><p>Manifesta-se como uma técnica de barreira, mas não produz os efeitos de barreira de um domínio convencional. Protege contra o acerto garantido de outros domínios e reforça as capacidades físicas e marciais do usuário.</p><p>Seu raio equivale à <strong>Proficiência Ocultista (JJT + FDV + INT) dividida por 3</strong>.</p>",
+    "levels": [
+      {
+        "value": 1,
+        "title": "Battojutsu",
+        "content": "<p>O Battojutsu, ou Batto, é o primeiro movimento do estilo, disponível desde a criação do personagem. O usuário assume uma postura de concentração, canaliza EA em sua arma e manifesta um Domínio Simples.</p><ul><li><strong>Ativação:</strong> Ação Principal e 50 EA (+20 por nível), permitindo atacar imediatamente um alvo dentro do alcance.</li><li><strong>Manutenção:</strong> 20 EA (+10 por nível) e uma Ação Bônus a cada rodada para manter o Domínio Simples.</li><li><strong>Bônus de acerto:</strong> (JJT + FDV + INT/3).</li><li>O golpe é automaticamente reforçado, sem gasto adicional de Energia Amaldiçoada.</li></ul><p>Após realizar o ataque, o Domínio Simples é imediatamente desfeito.</p><p><img src=\"systems/nexus-jjk/assets/journal/estilo-sombras-battojutsu.gif\" style=\"max-width:100%;height:auto;width:318.400024414063px\" alt></p>"
+      }
+    ]
+  },
+  {
+    "key": "naturalmente_reverso",
+    "name": "Naturalmente Reverso",
+    "group": "Técnicas Base",
+    "description": "<p>A Energia Reversa é natural para o indivíduo, permitindo usar <strong>Energia Amaldiçoada Reversa</strong> desde o início de sua jornada.</p><p><img src=\"systems/nexus-jjk/assets/journal/ear-yuta.gif\" style=\"max-width:100%;height:auto;width:531px\" alt></p>",
+    "levels": [
+      {
+        "value": 1,
+        "title": "Uso e conversão de EAR",
+        "content": "<h2>Uso interno</h2><p>Aplicado sobre o próprio corpo, consome uma <strong>Ação Suplementar</strong>.</p><h2>Uso externo ofensivo</h2><p>Com uma <strong>Ação Principal</strong>, o usuário tenta tocar o alvo usando seu acerto de <strong>DES</strong>. Se acertar, libera a EAR Externa e aplica o respectivo custo e dano.</p><p><strong>Exemplo:</strong> Tuyo tenta tocar uma maldição, mas erra. Sua EA não é consumida, pois a Energia Reversa não chegou a ser aplicada.</p><h2>Curando em combate</h2><p>O usuário gasta uma <strong>Ação Principal</strong> para curar um aliado escolhido. A proporção é de <strong>3 HP para cada EAR</strong>; contra maldições, o dano segue a mesma proporção.</p><p>Um aliado <strong>Caído</strong> que recebe essa cura é automaticamente <strong>estabilizado</strong> e pode agir normalmente em seu próximo turno, conforme as regras da condição.</p><h2>Limitação de uso</h2><ul><li><strong>Nível 0–5:</strong> 25 EAR.</li><li><strong>Nível 5–10:</strong> 40 EAR.</li><li><strong>Nível 10–15:</strong> 60 EAR.</li><li><strong>Nível 15+:</strong> 80 EAR.</li></ul><p><strong>Exemplo:</strong> Tuyo usa sua Ação Principal para aplicar <strong>25 EAR</strong> em um aliado, curando <strong>75 HP</strong> e consumindo <strong>75 EA</strong>.</p><h2>Tabela 01 — Uso interno</h2><div class=\"nexus-table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"Interno\"><table class=\"nexus-rule-table\"><caption>Interno</caption><thead><tr><th scope=\"col\">Grau</th><th scope=\"col\">Custo</th><th scope=\"col\">EAR</th></tr></thead><tbody><tr><th scope=\"row\">Grau IV</th><td>3 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau III</th><td>2 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau II</th><td>2 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau I</th><td>2 EA</td><td>1 EAR</td></tr></tbody></table></div><h2>Tabela 02 — Uso externo</h2><div class=\"nexus-table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"Externo\"><table class=\"nexus-rule-table\"><caption>Externo</caption><thead><tr><th scope=\"col\">Grau</th><th scope=\"col\">Custo</th><th scope=\"col\">EAR</th></tr></thead><tbody><tr><th scope=\"row\">Grau IV</th><td>3 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau III</th><td>3 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau II</th><td>3 EA</td><td>1 EAR</td></tr><tr><th scope=\"row\">Grau I</th><td>3 EA</td><td>1 EAR</td></tr></tbody></table></div>"
+      }
+    ]
+  },
+  {
     "key": "reforco",
     "name": "Reforço Amaldiçoado",
     "group": "Técnicas Treináveis",

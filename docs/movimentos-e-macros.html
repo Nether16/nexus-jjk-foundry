@@ -79,7 +79,7 @@
 <main class="main"><article class="sheet">
 <div class="eyebrow">Manual de referência · Foundry VTT 14</div>
 <h1 id="movimentos-formulas-e-macros-nexus">Movimentos, fórmulas e macros — Nexus</h1>
-<p>Documentação de uso • Nexus 0.4.55 • Foundry VTT 14 • Revisada em 01/12/2026.</p>
+<p>Documentação de uso • Nexus 0.4.56 • Foundry VTT 14 • Revisada em 02/12/2026.</p>
 <p>Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.</p>
 <h2 id="1-o-que-o-sistema-faz">1. O que o sistema faz</h2>
 <table>
@@ -131,7 +131,7 @@
 <p><strong>Dano, cura e condições escritos em Efeito são resultados publicados no chat.</strong> Eles não alteram automaticamente o HP de um alvo, não aplicam condições e não verificam se o ataque acertou. O campo Custo desconta EA por padrão. Com o prefixo HP:, desconta o HP da própria ficha. Nos movimentos de Shikigami, custos em EA saem do invocador vinculado; custos em HP saem do próprio Shikigami.</p>
 <h3 id="tecnicas-custom-e-aprendidas">Técnicas custom e aprendidas</h3>
 <p>Na aba <strong>Técnicas</strong>, clique em <strong>Adicionar técnica</strong> e escolha:</p>
-<ul><li><strong>Custom:</strong> nome e editor de texto livres, como nas técnicas já existentes.</li><li><strong>Aprendida:</strong> selecione uma técnica das regras e seu patamar inicial. O catálogo reúne Reforço Amaldiçoado I/II, Leitura Amaldiçoada I/II, Barreiras, Anti-Domínios e EAR.</li></ul>
+<ul><li><strong>Custom:</strong> nome e editor de texto livres, como nas técnicas já existentes.</li><li><strong>Aprendida:</strong> selecione uma técnica das regras e seu patamar inicial. O catálogo reúne Battojutsu e Naturalmente Reverso em Técnicas Base, além de Reforço Amaldiçoado I/II, Leitura Amaldiçoada I/II, Barreiras, Anti-Domínios e EAR.</li></ul>
 <p>Nas aprendidas com patamares, use os números no cabeçalho para aumentar ou diminuir o domínio. O texto mostra cumulativamente os patamares até o escolhido, como em Conhecimentos. Clicar no patamar selecionado zera a seleção. As técnicas começam fechadas e podem ser expandidas para consultar requisitos, efeitos e tabelas.</p>
 <p>Selecionar de novo uma aprendida já adicionada atualiza seu patamar. As técnicas customizadas mantêm seu editor. Os movimentos continuam responsáveis pelas rolagens e pelos custos de uso.</p>
 <h2 id="2-criar-e-preencher-um-movimento">2. Criar e preencher um movimento</h2>
@@ -1117,11 +1117,11 @@ await promptMovementMacro(&quot;Actor.ID_DO_ATOR.Item.ID_DO_MOVIMENTO&quot;);
 </tbody>
 </table>
 <h2 id="21-referencias-e-versao">21. Referências e versão</h2>
-<p>Esta documentação foi conferida contra a implementação Nexus <strong>0.4.55</strong> e o núcleo local Foundry <strong>14.370</strong>. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.</p>
+<p>Esta documentação foi conferida contra a implementação Nexus <strong>0.4.56</strong> e o núcleo local Foundry <strong>14.370</strong>. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.</p>
 <ul>
-<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.55/module/formula-engine.mjs">Motor de fórmulas da Nexus, versão 0.4.55</a></li>
-<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.55/module/movement-macros.mjs">Integração de macros da Nexus, versão 0.4.55</a></li>
-<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.55/module/documents.mjs">Dados e arma equipada da Nexus, versão 0.4.55</a></li>
+<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.56/module/formula-engine.mjs">Motor de fórmulas da Nexus, versão 0.4.56</a></li>
+<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.56/module/movement-macros.mjs">Integração de macros da Nexus, versão 0.4.56</a></li>
+<li><a href="https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.56/module/documents.mjs">Dados e arma equipada da Nexus, versão 0.4.56</a></li>
 <li><a href="https://foundryvtt.com/article/macros/">Macros do Foundry</a></li>
 <li><a href="https://foundryvtt.com/article/controls/">Controles do Foundry</a></li>
 <li><a href="https://foundryvtt.com/article/dice/">Dados e modos de rolagem</a></li>
@@ -1130,7 +1130,7 @@ await promptMovementMacro(&quot;Actor.ID_DO_ATOR.Item.ID_DO_MOVIMENTO&quot;);
 </ul>
 <p>Alterações futuras no sistema ou em módulos instalados podem ampliar ou modificar esse comportamento. Este manual descreve o que está implementado na versão indicada.</p>
 
-<div class="footer">Nexus 0.4.55 · Arquivo independente, utilizável sem conexão. As referências externas exigem internet.</div>
+<div class="footer">Nexus 0.4.56 · Arquivo independente, utilizável sem conexão. As referências externas exigem internet.</div>
 </article></main>
 </div>
 <a class="top-link" href="#inicio">↑ Início</a>

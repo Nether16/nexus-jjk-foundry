@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.55 • Foundry VTT 14 • Revisada em 01/12/2026.
+Documentação de uso • Nexus 0.4.56 • Foundry VTT 14 • Revisada em 02/12/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -25,7 +25,7 @@ Este manual reúne os recursos implementados para montar movimentos, escrever f�
 Na aba **Técnicas**, clique em **Adicionar técnica** e escolha:
 
 - **Custom:** nome e editor de texto livres, como nas técnicas já existentes.
-- **Aprendida:** selecione uma técnica das regras e seu patamar inicial. O catálogo reúne Reforço Amaldiçoado I/II, Leitura Amaldiçoada I/II, Barreiras, Anti-Domínios e EAR.
+- **Aprendida:** selecione uma técnica das regras e seu patamar inicial. O catálogo reúne Battojutsu e Naturalmente Reverso em Técnicas Base, além de Reforço Amaldiçoado I/II, Leitura Amaldiçoada I/II, Barreiras, Anti-Domínios e EAR.
 
 Nas aprendidas com patamares, use os números no cabeçalho para aumentar ou diminuir o domínio. O texto mostra cumulativamente os patamares até o escolhido, como em Conhecimentos. Clicar no patamar selecionado zera a seleção. As técnicas começam fechadas e podem ser expandidas para consultar requisitos, efeitos e tabelas.
 
@@ -759,11 +759,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.55** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.56** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.55](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.55/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.55](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.55/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.55](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.55/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.56](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.56/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.56](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.56/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.56](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.56/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)
