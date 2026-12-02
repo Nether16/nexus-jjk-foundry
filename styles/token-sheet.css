@@ -1,10 +1,10 @@
 .nexus-token-sheet {
-  --token-destaque: var(--nexus-cor-destaque, #c57ce0);
-  --token-borda: var(--nexus-cor-borda-painel, #74408c);
-  --token-realce: var(--nexus-cor-realce, #d979ff);
+  --token-destaque: var(--nexus-cor-destaque, #f0525b);
+  --token-borda: var(--nexus-cor-borda-painel, #94323f);
+  --token-realce: var(--nexus-cor-realce, #ff717b);
   min-width: 280px;
   min-height: 360px;
-  border: 2px solid var(--nexus-cor-moldura, #7b18b4);
+  border: 2px solid var(--nexus-cor-moldura, #b91c2e);
   border-radius: 10px;
   background: #000;
   color: var(--nexus-cor-texto, #fff);
@@ -12,7 +12,7 @@
 }
 
 .nexus-token-sheet .window-header {
-  background: #0d0611;
+  background: #110608;
   border-bottom: 1px solid var(--token-borda);
 }
 
@@ -55,14 +55,14 @@
   padding: 6px 9px;
   border: 1px solid var(--token-borda);
   border-radius: 5px;
-  background: #100814;
+  background: #14080a;
   color: inherit;
   font: inherit;
   font-size: 13px;
 }
 
 .nexus-token-sheet .token-campo input[name="name"] { font-size: 18px; font-weight: 600; }
-.nexus-token-sheet .token-campo input::placeholder { color: #a599aa; font-size: 12px; }
+.nexus-token-sheet .token-campo input::placeholder { color: #aa999c; font-size: 12px; }
 
 .nexus-token-sheet .token-arte {
   position: relative;
@@ -76,7 +76,7 @@
   margin: 0;
   border: 1px solid var(--token-borda);
   border-radius: 7px;
-  background: radial-gradient(ellipse at center, #211029, #08040b 75%);
+  background: radial-gradient(ellipse at center, #291014, #0b0405 75%);
   overflow: hidden;
   cursor: pointer;
   transition: border-color 150ms ease, box-shadow 150ms ease;
@@ -101,7 +101,7 @@
   padding: 5px 9px;
   border: 1px solid var(--token-borda);
   border-radius: 4px;
-  background: #08030de8;
+  background: #0d0305e8;
   color: #fff;
   font-size: 11px;
   white-space: nowrap;
@@ -122,7 +122,7 @@
   margin: 0;
   border: 1px solid var(--token-borda);
   border-radius: 5px;
-  background: #160b1c;
+  background: #1c0b0f;
   color: inherit;
   font: inherit;
   font-size: 12px;
@@ -135,7 +135,7 @@
 .nexus-token-sheet .token-orientacao {
   flex: 0 0 auto;
   margin: 0;
-  color: #b6aabd;
+  color: #bdaaad;
   text-align: center;
   font-size: 11px;
   line-height: 1.4;

@@ -7,7 +7,7 @@
 }
 
 .nexus-appearance-config {
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 8px;
   background: #000;
   color: #fff;
@@ -22,13 +22,13 @@
 }
 
 .nexus-appearance-config .window-header {
-  border-bottom: 1px solid #74408c;
-  background: #110717;
+  border-bottom: 1px solid #94323f;
+  background: #170709;
   color: #fff;
 }
 
 .nexus-appearance-config .window-title {
-  color: #c57ce0;
+  color: #f0525b;
   font-family: inherit;
 }
 
@@ -57,12 +57,12 @@
   background: #000;
   color: #fff;
   scrollbar-width: thin;
-  scrollbar-color: #74408c #000;
+  scrollbar-color: #94323f #000;
 }
 
 .nexus-appearance-config .aparencia-intro {
   margin: 0 0 16px;
-  color: #bfb5c4;
+  color: #c4b5b7;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -87,9 +87,9 @@
   gap: 8px;
   min-height: 34px;
   padding: 3px 7px 3px 3px;
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 5px;
-  background: #08000b;
+  background: #0b0304;
 }
 
 .nexus-appearance-config .aparencia-cor-controle input[type="color"] {
@@ -106,7 +106,7 @@
 }
 
 .nexus-appearance-config .aparencia-cor-controle output {
-  color: #d5cbd9;
+  color: #d9cbcd;
   font: 12px monospace;
 }
 
@@ -135,9 +135,9 @@
   min-width: 0;
   height: 34px;
   padding: 6px 8px;
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 5px;
-  background: #08000b;
+  background: #0b0304;
   color: #fff;
   color-scheme: dark;
   font: 12px Arial, sans-serif;
@@ -147,9 +147,9 @@
   min-height: 34px;
   margin: 0;
   padding: 6px 10px;
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 5px;
-  background: #08000b;
+  background: #0b0304;
   color: #fff;
   box-shadow: none;
 }
@@ -159,12 +159,12 @@
 }
 
 .nexus-appearance-config button:hover {
-  border-color: #d979ff;
-  background: #210b2c;
+  border-color: #ff717b;
+  background: #2c0b10;
 }
 
 .nexus-appearance-config :is(button, input, select):focus-visible {
-  outline: 1px solid #d979ff;
+  outline: 1px solid #ff717b;
   outline-offset: 2px;
 }
 
@@ -184,7 +184,7 @@
   height: 140px;
   margin: 10px 0 0;
   overflow: hidden;
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 6px;
   background: #000;
 }
@@ -218,31 +218,31 @@
   gap: 8px;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px solid #74408c;
+  border-top: 1px solid #94323f;
 }
 
 .nexus-appearance-config .aparencia-rodape button[type="submit"] {
-  border-color: #c57ce0;
-  background: #57137c;
+  border-color: #f0525b;
+  background: #7c1323;
   font-weight: 700;
 }
 
 .nexus-shikigami-config {
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 8px;
-  background: #08000b;
+  background: #0b0304;
   color: #fff;
   font-family: Arial, sans-serif;
 }
 
 .nexus-shikigami-config .window-header {
-  background: #110717;
+  background: #170709;
   color: #fff;
 }
 
 .nexus-shikigami-config .window-content {
   padding: 16px;
-  background: #08000b;
+  background: #0b0304;
   color: #fff;
 }
 
@@ -265,8 +265,8 @@
 .nexus-shikigami-config select {
   width: 100%;
   min-height: 34px;
-  border: 1px solid #74408c;
-  background: #08000b;
+  border: 1px solid #94323f;
+  background: #0b0304;
   color: #fff;
 }
 
@@ -274,13 +274,13 @@
   display: grid;
   gap: 6px;
   padding: 12px;
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 6px;
 }
 
 .nexus-shikigami-config .shikigami-vinculo-resumo h3 {
   margin: 0;
-  color: #c57ce0;
+  color: #f0525b;
 }
 
 .nexus-shikigami-config .shikigami-vinculo-invalido {
@@ -288,7 +288,7 @@
 }
 
 .nexus-shikigami-config .shikigami-configuracao-nota {
-  color: #bfb5c4;
+  color: #c4b5b7;
 }
 
 .nexus-shikigami-config .shikigami-configuracao-rodape {
@@ -298,8 +298,8 @@
 }
 
 .nexus-shikigami-config button[type="submit"] {
-  border-color: #c57ce0;
-  background: #57137c;
+  border-color: #f0525b;
+  background: #7c1323;
   color: #fff;
 }
 
@@ -307,11 +307,11 @@
   /* Paleta padrão. Cada ficha pode sobrescrever estas variáveis. */
   --nexus-cor-fundo: #000;
   --nexus-cor-texto: #fff;
-  --nexus-cor-destaque: #c57ce0;
-  --nexus-cor-moldura: #7b18b4;
-  --nexus-cor-painel: #08000b;
-  --nexus-cor-borda-painel: #74408c;
-  --nexus-cor-realce: #d979ff;
+  --nexus-cor-destaque: #f0525b;
+  --nexus-cor-moldura: #b91c2e;
+  --nexus-cor-painel: #0b0304;
+  --nexus-cor-borda-painel: #94323f;
+  --nexus-cor-realce: #ff717b;
   --nexus-cor-trilha: color-mix(in srgb, var(--nexus-cor-destaque) 18%, var(--nexus-cor-fundo));
   --nexus-cor-preenchimento: var(--nexus-cor-destaque);
   --nexus-largura-abas: 52px;
@@ -2922,7 +2922,7 @@
 }
 
 #pause.nexus-game-pause {
-  --nexus-pause-border: linear-gradient(90deg, transparent, #74408c 28%, #b575d0 50%, #74408c 72%, transparent);
+  --nexus-pause-border: linear-gradient(90deg, transparent, #94323f 28%, #ef616c 50%, #94323f 72%, transparent);
   top: 50%;
   left: 50%;
   width: 100%;
@@ -2934,7 +2934,7 @@
   background:
     var(--nexus-pause-border) top / 100% 2px no-repeat,
     var(--nexus-pause-border) bottom / 100% 2px no-repeat,
-    linear-gradient(90deg, transparent, rgb(10 4 15 / 92%) 35%, rgb(10 4 15 / 92%) 65%, transparent);
+    linear-gradient(90deg, transparent, rgb(15 4 6 / 92%) 35%, rgb(15 4 6 / 92%) 65%, transparent);
 }
 
 #pause.nexus-game-pause.paused {
@@ -2942,10 +2942,11 @@
 }
 
 #pause.nexus-game-pause img {
-  width: clamp(112px, 25vh, 184px);
-  height: clamp(112px, 25vh, 184px);
+  width: clamp(160px, 33vh, 246px);
+  height: auto;
+  aspect-ratio: 4 / 3;
   object-fit: contain;
-  filter: drop-shadow(0 0 10px rgb(140 58 174 / 35%));
+  filter: drop-shadow(0 0 10px rgb(240 45 65 / 35%));
 }
 
 #pause.nexus-game-pause.paused img {
@@ -3065,9 +3066,9 @@
   height: auto;
   margin: 0;
   padding: 7px;
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 5px;
-  background: #160c20;
+  background: #200c10;
   color: #fff;
   font: 700 12px/1.35 Arial, sans-serif;
   white-space: normal;
@@ -3075,12 +3076,12 @@
 }
 
 .nexus-critical-actions button:not(:disabled):hover {
-  border-color: #d979ff;
-  background: #392049;
+  border-color: #ff717b;
+  background: #492027;
 }
 
 .nexus-critical-actions button:focus-visible {
-  outline: 2px solid #d979ff;
+  outline: 2px solid #ff717b;
   outline-offset: 2px;
 }
 
@@ -3112,7 +3113,7 @@
   display: grid;
   gap: 6px;
   padding: 10px;
-  border: 1px solid #74408c;
+  border: 1px solid #94323f;
   border-radius: 6px;
 }
 

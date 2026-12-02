@@ -7,10 +7,10 @@ const IMAGE_EXTENSIONS = Object.freeze(["png", "jpg", "jpeg", "webp", "avif", "g
 export const WALLPAPER_DIRECTORY = "systems/nexus-jjk/assets/images/wallpapers";
 
 export const APPEARANCE_DEFAULTS = Object.freeze({
-  accent: "#c57ce0",
-  frame: "#7b18b4",
-  cardBorder: "#74408c",
-  highlight: "#d979ff",
+  accent: "#f0525b",
+  frame: "#b91c2e",
+  cardBorder: "#94323f",
+  highlight: "#ff717b",
   text: "#ffffff",
   wallpaper: `${WALLPAPER_DIRECTORY}/Sukuna.png`
 });
@@ -154,7 +154,7 @@ export function applyAppearance(element, raw) {
   if (!element?.style?.setProperty) return appearance;
   for (const { key, css } of COLOR_FIELDS) element.style.setProperty(css, appearance[key]);
   element.style.setProperty("--nexus-cor-fundo", "#000000");
-  element.style.setProperty("--nexus-cor-painel", "#08000b");
+  element.style.setProperty("--nexus-cor-painel", "#0b0304");
   const url = wallpaperURL(appearance.wallpaper).replace(/\\/gu, "\\\\").replace(/"/gu, '\\"');
   element.style.setProperty("--nexus-wallpaper", `url("${url}")`);
   return appearance;

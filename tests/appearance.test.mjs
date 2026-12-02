@@ -76,7 +76,7 @@ test("prévia CSS usa o mesmo link com assinatura e mantém o fundo preto", () =
   applyAppearance(element, { wallpaper: signedURL });
   assert.equal(properties.get("--nexus-wallpaper"), `url("${signedURL}")`);
   assert.equal(properties.get("--nexus-cor-fundo"), "#000000");
-  assert.equal(properties.get("--nexus-cor-painel"), "#08000b");
+  assert.equal(properties.get("--nexus-cor-painel"), "#0b0304");
   assert.deepEqual(routes, []);
 });
 
