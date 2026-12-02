@@ -1,0 +1,3 @@
+/* Keep this entry point stable for worlds that already loaded the module manifest. */
+@import url("./soundboard-core.css");
+@import url("./mix-editor.css");

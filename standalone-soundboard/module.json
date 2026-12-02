@@ -1,0 +1,27 @@
+{
+  "id": "galact-soundboard",
+  "title": "Galact's Soundboard",
+  "description": "Soundboard em janela destacável, com atalhos, ambientes em camadas e integração opcional com Soundscape Adventure e FXMaster.",
+  "version": "1.13.1",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "authors": [
+    {
+      "name": "Nexus"
+    }
+  ],
+  "esmodules": [
+    "module/index.mjs"
+  ],
+  "styles": [
+    "styles/nexus-soundboard.css"
+  ],
+  "url": "https://github.com/Nether16/nexus-jjk-foundry/tree/main/standalone-soundboard",
+  "readme": "https://github.com/Nether16/nexus-jjk-foundry/blob/main/standalone-soundboard/README.md",
+  "bugs": "https://github.com/Nether16/nexus-jjk-foundry/issues",
+  "manifest": "https://raw.githubusercontent.com/Nether16/nexus-jjk-foundry/main/standalone-soundboard/module.json",
+  "download": "https://github.com/Nether16/nexus-jjk-foundry/releases/download/soundboard-v1.13.1/galact-soundboard-1.13.1.zip"
+}

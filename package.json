@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test",
     "build:packs": "node scripts/build-packs.mjs",
-    "build:release": "node scripts/build-release.mjs"
+    "build:release": "node scripts/build-release.mjs",
+    "build:soundboard": "node scripts/build-soundboard.mjs"
   },
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "3.0.5",

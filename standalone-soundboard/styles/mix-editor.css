@@ -1,0 +1,472 @@
+.nexus-soundboard .nx-mix-editor {
+  --nx-mix-color-0: #73e2c6;
+  --nx-mix-color-1: #a3b8f9;
+  --nx-mix-color-2: #e0ab78;
+  --nx-mix-color-3: #c0a1de;
+  --nx-mix-track-width: clamp(70px, 10.5cqw, 112px);
+  --nx-mix-ruler-height: 32px;
+  --nx-mix-track-height: 52px;
+  --nx-mix-deep: #10181e;
+  --nx-mix-line: #2c3b45;
+  --nx-mix-cursor: #ffd082;
+  width: 100%;
+  border-inline-start: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.nexus-soundboard .nx-mix-editor :is(input, select, button, textarea) { box-sizing: border-box; }
+
+.nexus-soundboard .nx-mix-editor .nx-mix-header {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 300px) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px 16px;
+  padding: 12px 15px;
+  background: #16222a;
+}
+
+.nexus-soundboard .nx-mix-header h2 { align-self: center; white-space: nowrap; }
+.nexus-soundboard .nx-mix-editor .nx-mix-header input[name="name"] { height: 33px; }
+.nexus-soundboard .nx-mix-header > .nx-icon { align-self: start; }
+
+.nexus-soundboard .nx-mix-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.nexus-soundboard .nx-mix-transport [data-mix-time] {
+  min-width: 74px;
+  padding: 6px 9px;
+  border: 1px solid #314a48;
+  border-radius: 6px;
+  color: #9cf1d9;
+  background: #102724;
+  font: 650 14px/1.2 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.nexus-soundboard .nx-mix-workspace {
+  display: grid;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  grid-template-columns: clamp(165px, 20cqw, 225px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.nexus-soundboard .nx-mix-library,
+.nexus-soundboard .nx-mix-arrangement {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.nexus-soundboard .nx-mix-library {
+  border-inline-end: 1px solid var(--nx-mix-line);
+  background: #152028;
+}
+
+.nexus-soundboard .nx-mix-library-head {
+  display: grid;
+  flex: 0 0 auto;
+  align-content: start;
+  gap: 9px;
+  padding: 11px 11px 9px;
+  border-block-end: 1px solid var(--nx-mix-line);
+}
+
+.nexus-soundboard .nx-mix-library > :is(input, label) { margin: 0; padding-inline: 10px; }
+.nexus-soundboard .nx-mix-editor .nx-mix-library input { height: 32px; padding-inline: 8px; font-size: 12px; }
+.nexus-soundboard .nx-mix-library-title { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.nexus-soundboard [data-mix-library-tracks] { display: contents; }
+
+.nexus-soundboard .nx-mix-library-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 3px 6px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.nexus-soundboard .nx-mix-library-list > p,
+.nexus-soundboard .nx-mix-library-group > :is(h3, h4, p, small) {
+  margin: 0;
+  padding: 7px 5px 4px;
+  color: var(--nx-muted);
+  font-size: 11px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.nexus-soundboard .nx-mix-library-group { display: grid; min-width: 0; gap: 2px; }
+.nexus-soundboard .nx-mix-library-group + .nx-mix-library-group { margin-block-start: 7px; }
+
+.nexus-soundboard .nx-console .nx-mix-library-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-items: start;
+  align-items: center;
+  width: 100%;
+  min-height: 31px;
+  padding: 4px 7px;
+  border-color: transparent;
+  border-radius: 5px;
+  background: #1b2932;
+  color: #eff7f6;
+  font-size: 12px;
+  font-weight: 560;
+  text-align: start;
+}
+
+.nexus-soundboard .nx-console .nx-mix-library-item:is(:hover, :focus-visible) {
+  border-color: #466c66;
+  background: #203e3c;
+}
+
+.nexus-soundboard .nx-console .nx-mix-library-item:focus-visible { outline-offset: -2px; }
+.nexus-soundboard .nx-mix-library-item[draggable="true"] { cursor: grab; }
+.nexus-soundboard .nx-mix-library-item > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.nexus-soundboard .nx-mix-library-item > :is(i, svg) { color: #a2c5c3; font-size: 11px; }
+.nexus-soundboard .nx-mix-library-item > :is(i, svg):last-child { color: var(--nx-accent); }
+.nexus-soundboard .nx-console .nx-mix-library-item:disabled { cursor: default; opacity: .65; }
+
+.nexus-soundboard .nx-mix-arrangement { background: var(--nx-mix-deep); }
+
+.nexus-soundboard .nx-mix-arrangement-tools {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+  padding: 6px 10px;
+  border-block-end: 1px solid var(--nx-mix-line);
+  background: #1a282f;
+}
+
+.nexus-soundboard .nx-mix-arrangement-tools h3 { margin-inline-end: auto; }
+.nexus-soundboard .nx-mix-arrangement-tools label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.nexus-soundboard .nx-mix-arrangement-tools label > select { width: auto; min-height: 28px; padding: 2px 5px; font-size: 12px; }
+.nexus-soundboard .nx-mix-arrangement-tools .nx-icon { min-height: 0; width: 28px; height: 28px; flex-basis: 28px; }
+.nexus-soundboard .nx-mix-arrangement-tools button { flex-shrink: 0; }
+.nexus-soundboard .nx-mix-arrangement-tools [data-mix-zoom-label] {
+  min-width: 37px;
+  color: var(--nx-muted);
+  font: 650 11px ui-monospace, Consolas, monospace;
+  text-align: center;
+}
+
+.nexus-soundboard .nx-mix-timeline {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #455d69 #131e25;
+}
+
+.nexus-soundboard .nx-mix-timeline-grid {
+  --nx-mix-step-width: calc(100% / var(--nx-mix-steps, 8));
+  display: grid;
+  align-content: start;
+  grid-template-columns: var(--nx-mix-track-width) minmax(0, 1fr);
+  grid-template-rows: var(--nx-mix-ruler-height);
+  grid-auto-rows: var(--nx-mix-track-height);
+  width: 100%;
+  min-width: calc(var(--nx-mix-track-width) + var(--nx-mix-pixels, 490px));
+}
+
+.nexus-soundboard .nx-mix-track-label {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border-inline-end: 1px solid #415760;
+  border-block-end: 1px solid var(--nx-mix-line);
+  background: #1b282f;
+  color: #c9d9dc;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nexus-soundboard .nx-mix-track-label > :is(span, button) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nexus-soundboard .nx-mix-track-label > span { flex: 1 1 auto; }
+.nexus-soundboard .nx-mix-track-label > :is(small, i) { flex: 0 0 auto; color: #8cabae; }
+.nexus-soundboard .nx-mix-track-label:not(.nx-mix-track-header)::before {
+  flex: 0 0 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--nx-mix-color, var(--nx-muted));
+  content: "";
+}
+.nexus-soundboard .nx-console button.nx-mix-track-label { width: 100%; border-radius: 0; border-inline-start: 0; border-block-start: 0; }
+.nexus-soundboard .nx-mix-track-label:is([aria-selected="true"], .is-selected) { background: #233a3c; color: #e1fff4; }
+
+.nexus-soundboard .nx-mix-track-header,
+.nexus-soundboard .nx-mix-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-block-end: 1px solid #43605f;
+  background-color: #203139;
+  color: #c5d5d7;
+}
+
+.nexus-soundboard .nx-mix-track-header { z-index: 7; }
+.nexus-soundboard .nx-mix-ruler {
+  overflow: hidden;
+  cursor: pointer;
+  background-image: linear-gradient(90deg, #42615e 1px, transparent 1px);
+  background-position: 0 bottom;
+  background-size: var(--nx-mix-step-width) 7px;
+  background-repeat: repeat-x;
+  font: 600 11px/1.1 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.nexus-soundboard .nx-mix-tick {
+  position: absolute;
+  top: 6px;
+  left: var(--nx-mix-tick, 0%);
+  transform: translateX(5px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.nexus-soundboard .nx-mix-lane {
+  position: relative;
+  min-width: 0;
+  border-bottom: 1px solid var(--nx-mix-line);
+  background-color: #132027;
+  background-image: linear-gradient(90deg, #40565a66 1px, transparent 1px);
+  background-size: var(--nx-mix-step-width) 100%;
+}
+
+.nexus-soundboard .nx-mix-lane:nth-child(4n + 2) { background-color: #17262d; }
+.nexus-soundboard .nx-mix-lane:is(.is-selected, [aria-selected="true"]) { background-color: #1a3136; }
+.nexus-soundboard .nx-mix-lane.is-drop-target {
+  background-color: #214340;
+  box-shadow: inset 0 0 0 1px #69b9a5;
+}
+
+.nexus-soundboard .nx-mix-block {
+  --nx-mix-clip-color: var(--nx-mix-color, var(--nx-mix-color-0));
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: min(calc(100% - 7px), var(--nx-mix-start, 0%));
+  width: max(7px, min(var(--nx-mix-width, 0%), calc(100% - var(--nx-mix-start, 0%))));
+  z-index: 1;
+  display: grid;
+  grid-template-rows: 15px minmax(0, 1fr);
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--nx-mix-clip-color) 75%, #14242a);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--nx-mix-clip-color) 23%, #15212a);
+  color: #f2fcff;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.nexus-soundboard .nx-mix-block[aria-selected="true"],
+.nexus-soundboard .nx-mix-block:focus-visible {
+  z-index: 3;
+  border-color: var(--nx-mix-clip-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nx-mix-clip-color) 64%, transparent);
+}
+
+.nexus-soundboard .nx-mix-track-label:focus-visible,
+.nexus-soundboard .nx-mix-block:focus-visible { outline-offset: -2px; }
+.nexus-soundboard .nx-mix-block:active,
+.nexus-soundboard .nx-mix-timeline[data-mix-dragging] .nx-mix-block { cursor: grabbing; }
+.nexus-soundboard .nx-mix-block[aria-disabled="true"] { cursor: default; }
+.nexus-soundboard .nx-mix-block-pending { border-style: dashed; }
+.nexus-soundboard .nx-mix-block.is-ghost { z-index: 2; opacity: .55; pointer-events: none; border-style: dashed; }
+
+.nexus-soundboard .nx-mix-clip-title {
+  min-width: 0;
+  padding-inline: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--nx-mix-clip-color) 32%, #15212a);
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.nexus-soundboard .nx-mix-waveform {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .5px;
+  margin: 2px 6px;
+  background: linear-gradient(transparent calc(50% - .5px), #bed9d144 calc(50% - .5px), #bed9d144 calc(50% + .5px), transparent calc(50% + .5px));
+  pointer-events: none;
+}
+
+.nexus-soundboard .nx-mix-waveform > span {
+  flex: 1 1 0;
+  height: var(--nx-mix-peak, 0%);
+  min-width: 0;
+  min-height: 1px;
+  border-radius: 1px;
+  background: var(--nx-mix-clip-color);
+  opacity: .87;
+}
+
+.nexus-soundboard .nx-mix-trim {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.nexus-soundboard .nx-mix-trim[data-mix-trim="left"] { inset-inline-start: 0; }
+.nexus-soundboard .nx-mix-trim[data-mix-trim="right"] { inset-inline-end: 0; }
+.nexus-soundboard .nx-mix-trim:is(:hover, :focus-visible),
+.nexus-soundboard .nx-mix-block[aria-selected="true"] .nx-mix-trim {
+  background: color-mix(in srgb, var(--nx-mix-clip-color) 40%, transparent);
+}
+
+.nexus-soundboard .nx-mix-block[aria-disabled="true"] .nx-mix-trim { cursor: default; }
+
+.nexus-soundboard .nx-mix-playhead {
+  position: absolute;
+  z-index: 3;
+  inset-block: 0;
+  inset-inline-start: var(--nx-mix-playhead, 0%);
+  width: 1px;
+  background: var(--nx-mix-cursor);
+  pointer-events: none;
+}
+
+.nexus-soundboard .nx-mix-ruler .nx-mix-playhead::before {
+  position: absolute;
+  inset-block-end: 0;
+  width: 9px;
+  height: 7px;
+  background: var(--nx-mix-cursor);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform: translateX(-4px);
+  content: "";
+}
+
+.nexus-soundboard .nx-mix-timeline > :is(p, small),
+.nexus-soundboard .nx-mix-empty {
+  margin: 18px 12px;
+  color: var(--nx-muted);
+}
+
+.nexus-soundboard .nx-mix-inspector {
+  flex: 0 0 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  max-height: min(42%, 205px);
+  padding: 8px 14px 11px;
+  border-block-start: 1px solid #40515b;
+  background: #18252c;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.nexus-soundboard .nx-mix-inspector-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-block-end: 7px;
+  min-width: 0;
+}
+
+.nexus-soundboard .nx-mix-inspector-head > :is(h3, strong) { margin-inline-end: auto; overflow-wrap: anywhere; }
+.nexus-soundboard .nx-mix-inspector-head .nx-mix-remove { color: var(--nx-red); }
+
+.nexus-soundboard .nx-mix-inspector-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 101px), 1fr));
+  align-items: end;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.nexus-soundboard .nx-mix-time input { height: 30px; padding-inline: 7px; font-variant-numeric: tabular-nums; }
+.nexus-soundboard .nx-mix-slider > span { display: flex; justify-content: space-between; gap: 4px; }
+.nexus-soundboard .nx-mix-slider output { color: var(--nx-ink); font-variant-numeric: tabular-nums; }
+
+.nexus-soundboard .nx-mix-slider input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--nx-accent);
+  cursor: pointer;
+}
+
+.nexus-soundboard .nx-mix-editor .nx-mix-footer { gap: 8px 12px; padding: 8px 14px; background: #16222a; }
+.nexus-soundboard .nx-mix-footer [data-mix-status] { flex: 1 1 130px; overflow-wrap: anywhere; }
+.nexus-soundboard .nx-mix-footer .nx-mix-error { color: var(--nx-red); }
+.nexus-soundboard .nx-mix-footer .nx-mix-time { flex: 0 1 121px; }
+
+@container (max-width: 600px) {
+  .nexus-soundboard .nx-mix-editor .nx-mix-header { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 8px; padding: 7px 10px; }
+  .nexus-soundboard .nx-mix-editor .nx-mix-header > label { grid-column: 1 / -1; grid-row: 2; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+  .nexus-soundboard .nx-mix-editor .nx-mix-header input[name="name"] { height: 29px; }
+  .nexus-soundboard .nx-mix-header .nx-mix-transport { justify-content: flex-start; }
+  .nexus-soundboard .nx-mix-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .nexus-soundboard .nx-mix-library { border-inline-end: 0; border-block-end: 1px solid var(--nx-mix-line); }
+  .nexus-soundboard .nx-mix-library-head { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 4px 8px; border-block-end: 0; }
+  .nexus-soundboard .nx-mix-library-title button > span { display: none; }
+  .nexus-soundboard .nx-mix-library-list { display: flex; align-items: center; gap: 8px; min-height: 0; max-height: 100px; padding-block: 0 5px; overflow-x: auto; }
+  .nexus-soundboard .nx-mix-library-group { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; }
+  .nexus-soundboard .nx-mix-library-group + .nx-mix-library-group { margin-block-start: 0; }
+  .nexus-soundboard .nx-mix-library-group > :is(h3, h4, p, small) { max-width: 90px; padding: 2px 4px; }
+  .nexus-soundboard .nx-console .nx-mix-library-item { width: clamp(112px, 27cqw, 178px); }
+  .nexus-soundboard .nx-mix-inspector { max-height: min(23%, 108px); }
+}
+
+@container (max-width: 390px) {
+  .nexus-soundboard .nx-mix-editor .nx-mix-header h2 { font-size: 15px; }
+  .nexus-soundboard .nx-mix-transport [data-mix-time] { min-width: 48px; padding-inline: 5px; font-size: 12px; }
+  .nexus-soundboard .nx-mix-editor .nx-mix-transport button { padding-inline: 6px; font-size: 11px; }
+  .nexus-soundboard .nx-mix-inspector-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nexus-soundboard .nx-mix-editor .nx-mix-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 3px 8px; padding: 6px 8px; }
+  .nexus-soundboard .nx-mix-footer [data-mix-status] { grid-column: 1 / -1; }
+}
+
+@media (max-height: 500px) {
+  .nexus-soundboard .nx-mix-inspector { max-height: min(22%, 100px); }
+  @container (max-width: 600px) {
+    .nexus-soundboard .nx-mix-editor .nx-mix-header { gap: 4px 8px; }
+    .nexus-soundboard .nx-mix-library { display: grid; grid-template-columns: minmax(110px, .78fr) minmax(0, 1fr); align-items: center; }
+    .nexus-soundboard .nx-mix-library-head { grid-template-columns: minmax(0, 1fr); gap: 3px; padding-block: 3px; }
+    .nexus-soundboard .nx-mix-library-list { max-height: 46px; }
+    .nexus-soundboard .nx-mix-inspector { max-height: min(18%, 84px); }
+    .nexus-soundboard .nx-mix-editor .nx-mix-footer .nx-mix-time { grid-template-columns: minmax(0, 1fr) minmax(48px, 65px); align-items: center; }
+  }
+}
