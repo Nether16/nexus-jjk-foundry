@@ -5,6 +5,7 @@ import {
   NEXUS_TALENTS
 } from "../config.mjs";
 import { NEXUS_CURSE_ORIGINS } from "../curse-config.mjs";
+import { canConfigureCurseTokens, configureCurseTokens } from "../curse-tokens.mjs";
 import { movementWrites, rollMovement } from "../movement-macros.mjs";
 import { NEXUS_KNOWLEDGE } from "../knowledge.mjs";
 import {
@@ -40,6 +41,7 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     actions: {
       configureAppearance: this.#configureAppearance,
       configureShikigami: this.#configureShikigami,
+      configureCurse: this.#configureCurse,
       rollAttribute: this.#rollAttribute,
       shareDefense: this.#shareDefense,
       createItem: this.#createItem,
@@ -116,6 +118,12 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         icon: "fa-solid fa-palette",
         label: "Aparência da ficha",
         visible: this.isEditable
+      },
+      {
+        action: "configureCurse",
+        icon: "fa-solid fa-clone",
+        label: "Configurar maldição",
+        visible: this.isEditable && canConfigureCurseTokens(this.actor)
       },
       {
         action: "configureShikigami",
@@ -782,6 +790,10 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
     this.#shikigamiConfig = new NexusShikigamiConfig(this);
     return this.renderChild(this.#shikigamiConfig);
+  }
+
+  static #configureCurse() {
+    return configureCurseTokens(this);
   }
 
   static #openPopup(_event, target) {

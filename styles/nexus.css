@@ -303,6 +303,20 @@
   color: #fff;
 }
 
+.nexus-curse-config {
+  border: 1px solid #94323f;
+  background: #000;
+  color: #fff;
+}
+
+.nexus-curse-config .window-header { background: #170709; }
+.nexus-curse-config .window-content { padding: 16px; background: #0b0304; color: #fff; }
+.nexus-curse-config .curse-copies-settings { display: grid; gap: 14px; line-height: 1.5; }
+.nexus-curse-config .curse-copies-settings p { margin: 0; }
+.nexus-curse-config .curse-copies-settings label { display: flex; align-items: flex-start; gap: 8px; }
+.nexus-curse-config input[type="checkbox"] { flex: 0 0 auto; margin-top: 4px; accent-color: #f0525b; }
+.nexus-curse-config .hint { color: #c4b5b7; font-size: 12px; }
+
 .nexus-jjk {
   /* Paleta padrão. Cada ficha pode sobrescrever estas variáveis. */
   --nexus-cor-fundo: #000;
