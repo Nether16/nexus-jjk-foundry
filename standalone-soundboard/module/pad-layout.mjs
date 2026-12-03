@@ -1,5 +1,5 @@
 const DEFAULT_COLUMNS = 5;
-const MAX_COLUMNS = 8;
+export const MAX_COLUMNS = 10;
 const MAX_ROWS = 1000;
 export const DEFAULT_GROUP_COLOR = "#bd5866";
 

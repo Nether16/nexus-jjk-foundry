@@ -16,7 +16,7 @@ Módulo para Foundry VTT 14. Funciona com qualquer sistema de jogo.
 
 As próximas versões podem ser instaladas pelo botão de atualização de módulos do próprio Foundry. O módulo funciona com qualquer sistema no Foundry 14; Soundscape Adventure e Gambit’s FXMaster são integrações opcionais.
 
-Para instalação manual, baixe `galact-soundboard-1.13.1.zip` na [página da versão](https://github.com/Nether16/nexus-jjk-foundry/releases/tag/soundboard-v1.13.1) e extraia seu conteúdo em `Data/modules/galact-soundboard`. O arquivo `module.json` deve ficar diretamente nessa pasta.
+Para instalação manual, baixe `galact-soundboard-1.13.2.zip` na [página da versão](https://github.com/Nether16/nexus-jjk-foundry/releases/tag/soundboard-v1.13.2) e extraia seu conteúdo em `Data/modules/galact-soundboard`. O arquivo `module.json` deve ficar diretamente nessa pasta.
 
 Em mundos que usavam a instalação `nexus-soundboard`, desative a versão antiga e ative **Galact's Soundboard** com o ID `galact-soundboard`. O módulo traz os painéis, sons e configurações da versão anterior na primeira abertura.
 
@@ -42,6 +42,8 @@ O mix aceita até 32 faixas e 120 segundos, contando a cauda do reverb. Cada mix
 O módulo começa com um painel vazio. No Soundpad, **Importar áudios** aceita vários arquivos do computador e cria um pad para cada um. O nome vem do arquivo, sem a extensão. Em **Novo pad → Procurar arquivo no Foundry**, escolha um áudio que já está armazenado na mesa e salve o pad. Os áudios adicionados direto ficam disponíveis na biblioteca para montar mixes e camadas. Você também pode usar as faixas das playlists do mundo.
 
 Na edição de um pad, camada ou som-base do grupo, ajuste o volume entre 0% e 200%. Acima de 100%, o módulo amplifica a faixa durante a reprodução.
+
+Na engrenagem do pad, clique no campo **Atalho** e aperte a combinação. O campo mostra as teclas enquanto você grava. Se você segurar **Ctrl**, apertar **A** e depois **B**, o campo passa de **Ctrl + A** para **Ctrl + B**. Clique em **Salvar** para aplicar a última combinação. Em **Escolher teclas do atalho**, você também pode configurar manualmente, inclusive teclas do teclado numérico como **Num 1**.
 
 Na mesma tela, escolha **Modo do atalho**. **Tocar / parar** alterna entre reprodução e parada. **Reiniciar a cada toque** volta ao início mesmo em pads em loop. Em **Reiniciar / dois toques pausam**, um toque inicia, retoma ou reinicia, conforme o estado do pad. Dois toques rápidos pausam no ponto atual. **Padrão do pad** mantém o comportamento anterior e alterna os loops e reinicia os efeitos avulsos.
 
@@ -72,7 +74,7 @@ Na engrenagem de um ambiente, use **Duplicar ambiente** para copiar as camadas, 
 
 ## Organizar a grade do Soundpad
 
-1. Abra o painel e clique em **Organizar**. Escolha a quantidade de colunas da grade.
+1. Abra o painel e clique em **Organizar**. Escolha de 1 a 10 colunas.
 2. Arraste a alça ao lado do nome para mover um pad. Solte sobre outro pad para trocar de lugar se os dois couberem nas novas posições. Arraste o canto inferior para mudar a largura e a altura. Com uma alça em foco, você também pode usar as setas.
 3. Clique em **Novo grupo** e escolha o nome e a cor do contorno. A engrenagem do grupo permite mudar a cor depois. Coloque pads dentro do grupo ou mova o contorno para abranger pads inteiros. Ao mover o grupo, os pads que já estão dentro acompanham o contorno.
 4. Clique em **Salvar layout** para guardar a grade daquele painel. Use **Cancelar** para descartar as mudanças.

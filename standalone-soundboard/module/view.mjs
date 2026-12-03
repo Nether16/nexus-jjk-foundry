@@ -1,7 +1,7 @@
 import { getAmbienceEffects, getTrackCatalog, importSoundscapes } from "./controller.mjs";
 import { fxFields, readFx, wireFxEditor } from "./fx-editor.mjs";
 import { MODULE_ID, MODULE_TITLE } from "./config.mjs";
-import { addLayoutGroup, changeLayoutColumns, createPadLayout, findOpenPadSlot, layoutRowCount, normalizeGroupColor } from "./pad-layout.mjs";
+import { addLayoutGroup, changeLayoutColumns, createPadLayout, findOpenPadSlot, layoutRowCount, MAX_COLUMNS, normalizeGroupColor } from "./pad-layout.mjs";
 import { bindLayoutGestures } from "./pad-layout-gestures.mjs";
 import { MAX_AUDIO_VOLUME } from "./audio.mjs";
 import { AUDIO_FILE_ACCEPT, BOARD_FILE_EXTENSION, DIRECT_AUDIO_GROUP, exportBoard, importBoard, storeMixAudio, storePadAudio, trackFromAudioPath } from "./board-transfer.mjs";
@@ -20,6 +20,29 @@ const groupNameKey = name => name?.trim().toLocaleLowerCase();
 const PAD_HOTKEY_MODES = {
   default: "Padrão do pad", toggle: "Tocar / parar", restart: "Reiniciar a cada toque", "double-pause": "Reiniciar / dois toques pausam"
 };
+const HOTKEY_MODIFIERS = { Ctrl: "ctrlKey", Alt: "altKey", Shift: "shiftKey", Meta: "metaKey" };
+const MODIFIER_CODE = /^(Alt|Control|Shift|Meta)(Left|Right)$/;
+const KEYPAD_NAVIGATION = new Map([
+  ["Insert", "Numpad0"], ["End", "Numpad1"], ["ArrowDown", "Numpad2"], ["PageDown", "Numpad3"],
+  ["ArrowLeft", "Numpad4"], ["Clear", "Numpad5"], ["ArrowRight", "Numpad6"], ["Home", "Numpad7"],
+  ["ArrowUp", "Numpad8"], ["PageUp", "Numpad9"], ["Delete", "NumpadDecimal"]
+]);
+const numberKeys = Array.from({ length: 10 }, (_, digit) => digit);
+const HOTKEY_CODES = {
+  Letras: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(letter => `Key${letter}`),
+  Números: numberKeys.map(digit => `Digit${digit}`),
+  "Teclado numérico": [
+    ...numberKeys.map(digit => `Numpad${digit}`),
+    "NumpadAdd", "NumpadSubtract", "NumpadMultiply", "NumpadDivide", "NumpadDecimal", "NumpadEnter"
+  ],
+  Função: Array.from({ length: 12 }, (_, index) => `F${index + 1}`),
+  Outras: ["Space", "Enter", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Insert"]
+};
+const HOTKEY_LABELS = new Map([
+  ["NumpadAdd", "Num +"], ["NumpadSubtract", "Num −"], ["NumpadMultiply", "Num ×"],
+  ["NumpadDivide", "Num ÷"], ["NumpadDecimal", "Num decimal"], ["NumpadEnter", "Num Enter"],
+  ["Space", "Espaço"], ["ArrowUp", "↑"], ["ArrowDown", "↓"], ["ArrowLeft", "←"], ["ArrowRight", "→"]
+]);
 const DOUBLE_TAP_MS = 270;
 const padHotkeyMode = value => Object.hasOwn(PAD_HOTKEY_MODES, value) ? value : "default";
 const savedTrack = ({ name, path, directAudio }) => ({ name, path, ...(directAudio ? { directAudio: true } : {}) });
@@ -77,12 +100,67 @@ function readAmbienceEffects(form) {
 }
 
 function keyName(value) {
-  return value?.replaceAll("Digit", "").replaceAll("Key", "").replaceAll("+", " + ") || "";
+  return (value ?? "").split("+").map(key => HOTKEY_LABELS.get(key)
+    ?? key.replace(/^Key(?=[A-Z]$)|^Digit(?=\d$)/, "").replace(/^Numpad/, "Num ")).join(" + ");
+}
+
+function getHotkeyModifiers(event, keypadShift = false) {
+  return Object.keys(HOTKEY_MODIFIERS).filter(name => event[HOTKEY_MODIFIERS[name]] || (name === "Shift" && keypadShift));
 }
 
 function getKey(event) {
-  if (!event.code || /^(Alt|Control|Shift|Meta)(Left|Right)$/.test(event.code)) return "";
-  return [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", event.metaKey && "Meta", event.code].filter(Boolean).join("+");
+  const navigationCode = KEYPAD_NAVIGATION.get(event.key);
+  const code = event.location === 3 && !event.code.startsWith("Numpad") ? navigationCode ?? event.code : event.code;
+  if (!code || code === "Unidentified" || MODIFIER_CODE.test(code)) return "";
+  // Windows can report a keypad navigation key with Shift released while Num Lock is on.
+  const keypadShift = code === navigationCode && event.getModifierState("NumLock");
+  return [...getHotkeyModifiers(event, keypadShift), code].join("+");
+}
+
+function hotkeyPicker(hotkey) {
+  const keys = (hotkey ?? "").split("+");
+  const code = keys.pop();
+  const custom = code && !Object.values(HOTKEY_CODES).some(codes => codes.includes(code)) ? opt(code, keyName(code), code) : "";
+  const groups = Object.entries(HOTKEY_CODES).map(([name, codes]) =>
+    `<optgroup label="${name}">${codes.map(key => opt(key, keyName(key), code)).join("")}</optgroup>`).join("");
+  const modifiers = Object.keys(HOTKEY_MODIFIERS).map(name =>
+    `<label class="nx-check"><input type="checkbox" data-hotkey-modifier="${name}"${checked(keys.includes(name))}> ${name}</label>`).join("");
+  return `<details class="nx-hotkey-picker" data-hotkey-picker><summary>Escolher teclas do atalho</summary>
+    <div class="nx-hotkey-options"><label>Tecla<select data-hotkey-code>${opt("", "Sem atalho", code)}${custom}${groups}</select></label>
+    <div class="nx-hotkey-modifiers" role="group" aria-label="Modificadores do atalho">${modifiers}</div></div></details>`;
+}
+
+function previewHotkey(input, modifiers = []) {
+  const holdingModifiers = modifiers.length > 0;
+  input.toggleAttribute("data-hotkey-preview", holdingModifiers);
+  input.value = keyName(holdingModifiers ? modifiers.join("+") : input.dataset.value);
+}
+
+function showHotkey(input, value) {
+  input.dataset.value = value;
+  previewHotkey(input);
+}
+
+function clearHotkeyPreviewOnBlur(event) {
+  const input = event.target === event.currentTarget ? event.currentTarget.document.activeElement : event.target;
+  if (input?.matches?.("[data-key-input][data-hotkey-preview]")) previewHotkey(input);
+}
+
+function captureHotkey(input, value) {
+  const keys = value.split("+");
+  const code = keys.pop();
+  const picker = input.form.querySelector("[data-hotkey-code]");
+  if (code && ![...picker.options].some(option => option.value === code)) {
+    const option = picker.ownerDocument.createElement("option");
+    option.value = code;
+    option.textContent = keyName(code);
+    picker.options[0].after(option);
+  }
+  picker.value = code;
+  for (const modifier of input.form.querySelectorAll("[data-hotkey-modifier]")) {
+    modifier.checked = keys.includes(modifier.dataset.hotkeyModifier);
+  }
+  showHotkey(input, value);
 }
 
 function trackPicker(tracks, chosen, multiple, { layer = false, visual = false, base = false } = {}) {
@@ -509,7 +587,10 @@ export function makeSoundboardApplication(controller, onError) {
       this.mountedEditor = null;
       for (const target of this.keyWindows) {
         if (target === globalThis.window) continue;
-        if (!target.closed) target.removeEventListener("keydown", this.handleKey, true);
+        if (!target.closed) {
+          target.removeEventListener("keydown", this.handleKey, true);
+          target.removeEventListener("blur", clearHotkeyPreviewOnBlur, true);
+        }
         this.keyWindows.delete(target);
       }
       this.editor = null;
@@ -519,6 +600,7 @@ export function makeSoundboardApplication(controller, onError) {
       if (!target || this.keyWindows.has(target)) return;
       this.keyWindows.add(target);
       target.addEventListener("keydown", this.handleKey, true);
+      target.addEventListener("blur", clearHotkeyPreviewOnBlur, true);
     }
 
     clearPadHotkeys() {
@@ -552,20 +634,23 @@ export function makeSoundboardApplication(controller, onError) {
     handleKey(event) {
       const keyInput = event.target?.closest?.("[data-key-input]");
       if (keyInput) {
+        if (event.isComposing || event.key === "Tab" || event.key === "Escape") return;
+        if (MODIFIER_CODE.test(event.code)) {
+          event.preventDefault();
+          if (!event.repeat) previewHotkey(keyInput, getHotkeyModifiers(event));
+          return;
+        }
         const key = getKey(event);
-        if (!key && event.key !== "Backspace" && event.key !== "Delete") return;
-        if (event.key === "Tab" || event.key === "Escape") return;
+        if (!key) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        const remove = event.key === "Backspace" || event.key === "Delete";
-        keyInput.dataset.value = remove ? "" : key;
-        keyInput.value = keyName(keyInput.dataset.value);
+        if (!event.repeat) captureHotkey(keyInput, key === "Backspace" || key === "Delete" ? "" : key);
         return;
       }
-      if (event.repeat || event.isComposing || event.defaultPrevented || event.target?.isContentEditable
-        || event.target?.closest?.("input, select, textarea, [data-layout-gesture]")) return;
+      if (event.isComposing || event.defaultPrevented || event.target?.isContentEditable
+        || event.target?.closest?.("input, select, textarea, [data-layout-gesture], [data-hotkey-picker]")) return;
       if (this.editor?.type === "mix" && event.currentTarget === this.element?.ownerDocument.defaultView) {
-        if (event.code === "Space" && !this.editor.busy && this.editor.clips.length && event.target?.closest?.("[data-mix-timeline]")) {
+        if (!event.repeat && event.code === "Space" && !this.editor.busy && this.editor.clips.length && event.target?.closest?.("[data-mix-timeline]")) {
           event.preventDefault();
           event.stopImmediatePropagation();
           void this.mixAction(this.mixPreview ? "mix-stop" : "mix-preview").catch(onError);
@@ -577,7 +662,7 @@ export function makeSoundboardApplication(controller, onError) {
       if (!pad) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      Promise.resolve(this.runPadHotkey(pad)).catch(onError);
+      if (!event.repeat) Promise.resolve(this.runPadHotkey(pad)).catch(onError);
     }
 
     async _renderHTML() {
@@ -596,7 +681,7 @@ export function makeSoundboardApplication(controller, onError) {
               <input type="file" data-audio-files accept="${AUDIO_FILE_ACCEPT}" multiple hidden></div>
             <div data-layout-mode hidden>${button("cancel-layout", "Cancelar", { cls: "nx-small" })}${button("save-layout", "Salvar layout", { glyph: "check", cls: "nx-small nx-primary" })}</div>
           </div></div>
-            <div class="nx-layout-tools" hidden><label>Colunas<select data-layout-columns>${Array.from({ length: 8 }, (_, index) => opt(index + 1, index + 1)).join("")}</select></label>
+            <div class="nx-layout-tools" hidden><label>Colunas<select data-layout-columns>${Array.from({ length: MAX_COLUMNS }, (_, index) => opt(index + 1, index + 1)).join("")}</select></label>
               ${button("new-layout-group", "Novo grupo", { glyph: "plus", cls: "nx-small" })}
               <p class="nx-layout-help">Arraste pelas alças para mover ou redimensionar. Use as setas com a alça em foco.</p>
               <p class="nx-layout-notice" role="status" hidden></p><div class="nx-layout-group-slot"></div>
@@ -625,6 +710,11 @@ export function makeSoundboardApplication(controller, onError) {
       const options = { signal: this.eventListeners.signal };
       this.bindKeys(globalThis.window);
       this.bindKeys(dom.ownerDocument.defaultView);
+      dom.addEventListener("keyup", event => {
+        if (MODIFIER_CODE.test(event.code) && event.target.matches?.("[data-key-input][data-hotkey-preview]")) {
+          previewHotkey(event.target, getHotkeyModifiers(event));
+        }
+      }, options);
       this.cancelLayoutGesture = bindLayoutGestures(dom.querySelector(".nx-pads"), {
         getLayout: () => this.layoutDraft?.saving ? null : this.layoutDraft?.layout ?? null,
         commit: (layout, type, id, gesture) => {
@@ -665,6 +755,13 @@ export function makeSoundboardApplication(controller, onError) {
       }, options);
       dom.addEventListener("change", event => {
         const target = event.target;
+        if (target.matches("[data-hotkey-code], [data-hotkey-modifier]")) {
+          const form = target.form;
+          const code = form.querySelector("[data-hotkey-code]").value;
+          const modifiers = [...form.querySelectorAll("[data-hotkey-modifier]:checked")].map(input => input.dataset.hotkeyModifier);
+          showHotkey(form.querySelector("[data-key-input]"), code ? [...modifiers, code].join("+") : "");
+          return;
+        }
         if (target.matches("[data-mix-field]") && target.tagName === "SELECT") this.changeMixField(target);
         if (target.matches("[data-board-file]")) {
           const file = target.files[0];
@@ -707,7 +804,7 @@ export function makeSoundboardApplication(controller, onError) {
       const board = controller.board;
       const pads = this.element.querySelector(".nx-pads");
       const tracks = pads.ownerDocument.defaultView.getComputedStyle(pads).gridTemplateColumns;
-      const columns = tracks === "none" ? 5 : Math.max(1, Math.min(8, tracks.trim().split(/\s+/).length));
+      const columns = tracks === "none" ? 5 : Math.max(1, Math.min(MAX_COLUMNS, tracks.trim().split(/\s+/).length));
       this.layoutDraft = { boardId: board.id, board, layout: createPadLayout(board, columns), groupEditor: null, saving: false };
       this.refresh();
       this.element.querySelector("[data-layout-columns]").focus({ preventScroll: true });
@@ -806,7 +903,8 @@ export function makeSoundboardApplication(controller, onError) {
         extra = `<label>Ao ativar<select name="activationMode">${opt("replace", "Substituir ambientes ativos", mode)}${opt("stack", "Tocar junto com os outros", mode)}</select></label>${extra}`;
         extra += ambienceEffectFields(item);
       }
-      if (type === "pad") extra = `<div class="nx-edit-grid nx-pad-config-row">${volume}<div class="nx-hotkey-field"><label>Atalho<input data-key-input data-value="${text(item.hotkey)}" value="${text(keyName(item.hotkey))}" readonly placeholder="Clique e aperte a tecla" aria-describedby="nx-pad-key-help"></label><small id="nx-pad-key-help">Backspace limpa o atalho.</small></div></div>
+      if (type === "pad") extra = `<div class="nx-edit-grid nx-pad-config-row">${volume}<div class="nx-hotkey-field"><label>Atalho<input data-key-input data-value="${text(item.hotkey)}" value="${text(keyName(item.hotkey))}" readonly placeholder="Pressione as teclas" aria-describedby="nx-pad-key-help"></label><small id="nx-pad-key-help">Clique no campo e aperte as teclas juntas. Backspace limpa.</small></div></div>
+        ${hotkeyPicker(item.hotkey)}
         <label>Modo do atalho<select name="hotkeyMode">${Object.entries(PAD_HOTKEY_MODES).map(([value, label]) => opt(value, label, padHotkeyMode(item.hotkeyMode))).join("")}</select></label>
         ${flag("repeat", "Repetir até clicar de novo", item.repeat)}${item.mix ? `<small>Mix de ${item.mix.clips.length} faixas</small>` : picker()}${fxFields("shot", "VFX ao disparar", item.fx, { shot: true })}`;
       if (isLayer) {
