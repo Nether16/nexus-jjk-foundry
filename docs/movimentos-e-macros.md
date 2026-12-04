@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.57 • Foundry VTT 14 • Revisada em 03/12/2026.
+Documentação de uso • Nexus 0.4.58 • Foundry VTT 14 • Revisada em 03/12/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -30,6 +30,16 @@ Na aba **Técnicas**, clique em **Adicionar técnica** e escolha:
 Nas aprendidas com patamares, use os números no cabeçalho para aumentar ou diminuir o domínio. O texto mostra cumulativamente os patamares até o escolhido, como em Conhecimentos. Clicar no patamar selecionado zera a seleção. As técnicas começam fechadas e podem ser expandidas para consultar requisitos, efeitos e tabelas.
 
 Selecionar de novo uma aprendida já adicionada atualiza seu patamar. As técnicas customizadas mantêm seu editor. Os movimentos continuam responsáveis pelas rolagens e pelos custos de uso.
+
+### Deslocamento dos tokens em combate
+
+O deslocamento dos jogadores fica limitado à movimentação atual da ficha. Para Personagens e Maldições, ela é **9 + AGI metros**. Shikigamis usam o deslocamento definido na própria ficha; o campo vazio não impõe limite. Tokens visuais continuam livres.
+
+O sistema soma a rota percorrida entre vários arrastos, incluindo diagonais e curvas conforme a grade da cena. Com 12 m disponíveis, andar 7 m deixa 5 m restantes. Tentar ultrapassar o saldo impede o trecho e mostra um aviso. O histórico é do token, inclusive nas cópias independentes de Maldições, e permanece após recarregar a página.
+
+O saldo renova quando começa o turno do próprio combatente. Trocar para o turno de outra pessoa não devolve a movimentação já gasta. Fora de um combate iniciado, os tokens são livres. O mestre pode reposicionar qualquer token sem limite e sem consumir a movimentação do jogador, inclusive para autorizar exceções como Disparada.
+
+A opção **Limitar deslocamento em combate** fica nas definições do sistema e começa ativada. Use a distância e as unidades corretas na configuração da cena; a escala padrão do Nexus é 1 m. Cenas em pés/ft também são convertidas para metros.
 
 ### Cópias independentes de Maldições
 
@@ -767,11 +777,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.57** e o núcleo local Foundry **14.370**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.58** e o núcleo local Foundry **14.371**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.57](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.57/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.57](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.57/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.57](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.57/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.58](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.58/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.58](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.58/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.58](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.58/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)
