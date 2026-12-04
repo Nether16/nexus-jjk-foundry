@@ -68,7 +68,8 @@ async function setup(t, { userId = "gm", gmId = "gm" } = {}) {
     async create(data) {
       if (environment.onCreate) await environment.onCreate(data);
       const created = macro("created", { uuid: data.flags["nexus-jjk"].movementUuid,
-        author: data.author, command: data.command });
+        author: data.author, command: data.command, type: data.type });
+      created.ownership = data.ownership;
       return created;
     },
     async deleteDocuments(ids) {
@@ -265,7 +266,7 @@ test("arrastar movimento de shikigami para a barra cria um atalho executável", 
   await new Promise(resolve => setImmediate(resolve));
   const created = env.macros.get(env.user.hotbar[12]);
   assert.equal(created?.getFlag("nexus-jjk", "movementUuid"), env.item.uuid);
-  assert.equal(created?.command, `await game.nexus.rollMovement(${JSON.stringify(env.item.uuid)});`);
+  assert.equal(created?.command, `/nexus-movimento ${env.item.uuid}`);
   assert.deepEqual(env.warnings, []);
   assert.deepEqual(env.errors, []);
 });
@@ -284,4 +285,85 @@ test("macro de shikigami resolve o movimento atual e usa a rolagem da ficha", as
   assert.deepEqual(roll.mock.calls[0].arguments, [env.actor, current]);
   assert.deepEqual(env.warnings, []);
   assert.deepEqual(env.errors, []);
+});
+
+
+test("jogador sem permissão de script cria atalho privado de chat", async t => {
+  const env = await setup(t, { userId: "player" });
+  env.user.hasPermission = () => false;
+  const created = await env.api.assignMovementMacro(env.item.uuid, 4);
+  assert.equal(created.type, "chat");
+  assert.equal(created.command, `/nexus-movimento ${env.item.uuid}`);
+  assert.deepEqual(created.ownership, { default: 0, player: 3 });
+  assert.equal(env.user.hotbar[4], created.id);
+  assert.deepEqual(env.errors, []);
+});
+
+test("repetir o arrasto reutiliza o atalho de chat do próprio jogador", async t => {
+  const env = await setup(t, { userId: "player" });
+  env.user.hasPermission = () => false;
+  let creations = 0;
+  env.onCreate = async () => { creations++; };
+  const first = await env.api.assignMovementMacro(env.item.uuid, 1);
+  const second = await env.api.assignMovementMacro(env.item.uuid, 2);
+  assert.equal(first, second);
+  assert.equal(creations, 1);
+  assert.equal(env.macros.size, 1);
+});
+
+test("macro de script antiga e executável continua funcionando sem criar outra", async t => {
+  const env = await setup(t, { userId: "player" });
+  const existing = env.macro("old-script");
+  env.user.hasPermission = () => false;
+  assert.equal(await env.api.assignMovementMacro(env.item.uuid, 4), existing);
+  assert.equal(env.macros.size, 1);
+});
+
+test("o atalho de chat usa o movimento atual pela mesma execução da ficha", async t => {
+  const env = await setup(t, { userId: "player" });
+  const current = { ...env.item, name: "Golpe atualizado", system: { cost: "EA: 10", effect: "Dano: ARMA" } };
+  env.actor.items.set(current.id, current);
+  env.documents.set(current.uuid, current);
+  const roll = t.mock.method(NexusFormulaEngine, "rollItem", async () => ({ rolled: true }));
+  const handled = env.hooks.get("chatMessage")({}, `/nexus-movimento ${current.uuid}`);
+  assert.equal(handled, false, "o comando não é publicado como texto no chat");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(roll.mock.callCount(), 1);
+  assert.deepEqual(roll.mock.calls[0].arguments, [env.actor, current]);
+});
+
+test("o comando não executa uma ficha que não pertence ao jogador", async t => {
+  const env = await setup(t, { userId: "player" });
+  env.actor.isOwner = false;
+  const roll = t.mock.method(NexusFormulaEngine, "rollItem", async () => undefined);
+  assert.equal(env.hooks.get("chatMessage")({}, `/nexus-movimento ${env.item.uuid}`), false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(roll.mock.callCount(), 0);
+  assert.match(env.warnings[0], /permissão|editar/u);
+  assert.equal(env.assigned.length, 0);
+});
+
+for (const command of ["/nexus-movimento", "/nexus-movimento Actor.hero.Item.move;alert(1)",
+  "/nexus-movimento https://example.com", "/nexus-movimento Actor.hero.Item.move outro"]) {
+  test(`comando inválido não interpreta código nem executa movimento: ${command}`, async t => {
+    const env = await setup(t, { userId: "player" });
+    const roll = t.mock.method(NexusFormulaEngine, "rollItem", async () => undefined);
+    assert.equal(env.hooks.get("chatMessage")({}, command), false);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(roll.mock.callCount(), 0);
+    assert.equal(env.warnings.length, 1);
+  });
+}
+
+test("registra o comando no parser nativo antes da rejeição de comandos desconhecidos", async t => {
+  const env = await setup(t, { userId: "player" });
+  const registry = {};
+  foundry.applications = { sidebar: { tabs: { ChatLog: { CHAT_COMMANDS: registry } } } };
+  env.api.registerMovementMacros();
+  const command = `/nexus-movimento ${env.item.uuid}`;
+  const definition = registry.nexusMovement;
+  const roll = t.mock.method(NexusFormulaEngine, "rollItem", async () => ({ rolled: true }));
+  assert.equal(definition.fn("nexusMovement", command.match(definition.rgx)), false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(roll.mock.callCount(), 1);
 });

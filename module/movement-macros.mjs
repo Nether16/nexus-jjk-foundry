@@ -4,6 +4,7 @@ import { queueResourceUpdates } from "./resource-queue.mjs";
 
 export const movementWrites = new WeakMap();
 const rollingActors = new Set();
+const chatRegistrations = new WeakSet();
 const DEFAULT_ICON = "systems/nexus-jjk/assets/icons/d20Icon.png";
 let assignments = Promise.resolve();
 let deletions = Promise.resolve();
@@ -123,6 +124,44 @@ function macroCommand(uuid) {
   return `await game.nexus.rollMovement(${JSON.stringify(uuid)});`;
 }
 
+
+function chatMacroCommand(uuid) {
+  return `/nexus-movimento ${uuid}`;
+}
+
+function handleMovementCommand(message) {
+  let text = String(message ?? "").trim();
+  const paragraph = text.match(/^<p>([^<>]*)<\/p>$/iu);
+  if (paragraph) text = paragraph[1].trim();
+  if (!/^\/nexus-movimento(?:\s|$)/iu.test(text)) return;
+  const match = text.match(/^\/nexus-movimento\s+([A-Za-z0-9._-]+)\s*$/iu);
+  if (!match) {
+    warn("Use /nexus-movimento seguido do UUID do movimento da sua ficha.");
+    return false;
+  }
+  // A mesma execução da ficha mantém propriedade, fórmulas e débitos verificados.
+  void rollMovement(null, match[1]);
+  return false;
+}
+
+function registerMovementChatCommand() {
+  const registries = new Set([
+    globalThis.foundry?.applications?.sidebar?.tabs?.ChatLog?.CHAT_COMMANDS,
+    globalThis.CONFIG?.ui?.chat?.CHAT_COMMANDS
+  ].filter(registry => registry && typeof registry === "object"));
+  if (registries.size) {
+    for (const registry of registries) {
+      registry.nexusMovement = {
+        rgx: /^\/nexus-movimento(?:\s|$)[\s\S]*$/iu,
+        fn(_command, match) { return handleMovementCommand(match[0]); }
+      };
+    }
+  } else if (!chatRegistrations.has(Hooks)) {
+    Hooks.on("chatMessage", (_chat, message) => handleMovementCommand(message));
+    chatRegistrations.add(Hooks);
+  }
+}
+
 function macroImage(item) {
   const image = String(item.img ?? "").trim();
   if (!image || /\.(?:mp4|webm|mov|m4v)(?:[?#]|$)/iu.test(image) ||
@@ -131,8 +170,10 @@ function macroImage(item) {
 }
 
 function findMovementMacro(uuid, command) {
-  return game.macros.find(macro => macro.type === "script" &&
-    (macro.author?.id ?? macro.author) === game.user.id && macro.command === command &&
+  return game.macros.find(macro => macro.canExecute &&
+    (macro.author?.id ?? macro.author) === game.user.id &&
+    ((macro.type === "script" && macro.command === command) ||
+      (macro.type === "chat" && macro.command === chatMacroCommand(uuid))) &&
     (!macro.getFlag("nexus-jjk", "movementUuid") || macro.getFlag("nexus-jjk", "movementUuid") === uuid));
 }
 
@@ -198,18 +239,18 @@ async function assign(itemOrUuid, absoluteSlot, confirmReplace = false) {
   const appearance = { name: item.name || "Movimento", img: macroImage(item) };
   if (!macro) {
     const MacroClass = foundry.documents.Macro.implementation;
-    if (!game.user.hasPermission("MACRO_SCRIPT") || !MacroClass.canUserCreate(game.user)) {
-      throw new Error("Você não tem permissão para criar macros de script. Peça ao mestre para liberar essa permissão.");
+    if (!MacroClass.canUserCreate(game.user)) {
+      throw new Error("Você não tem permissão para criar atalhos nesta mesa.");
     }
     macro = await MacroClass.create({
       ...appearance,
-      type: "script",
+      type: "chat",
       author: game.user.id,
-      command,
+      command: chatMacroCommand(item.uuid),
       ownership: { default: 0, [game.user.id]: 3 },
       flags: { "nexus-jjk": { movementUuid: item.uuid } }
     });
-    if (!macro) throw new Error("Não foi possível criar a macro. Verifique sua permissão para macros de script.");
+    if (!macro) throw new Error("Não foi possível criar o atalho. Verifique a permissão da sua ficha e tente novamente.");
   } else if (macro.isOwner && macro.canUserModify(game.user, "update", appearance) &&
       (macro.name !== appearance.name || macro.img !== appearance.img)) {
     await macro.update(appearance);
@@ -280,6 +321,7 @@ export async function promptMovementMacro(itemOrUuid) {
 export function registerMovementMacros() {
   game.nexus ??= {};
   game.nexus.rollMovement = uuid => rollMovement(null, uuid);
+  registerMovementChatCommand();
   Hooks.on("deleteItem", (item, _options, userId) => {
     const actor = item.parent;
     if (item.type !== "attack" || actor?.documentName !== "Actor" ||

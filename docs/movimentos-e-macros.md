@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.58 • Foundry VTT 14 • Revisada em 03/12/2026.
+Documentação de uso • Nexus 0.4.59 • Foundry VTT 14 • Revisada em 03/12/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -557,6 +557,16 @@ Uma macro de Chat pode conter, por exemplo:
 
 Essa é uma rolagem nativa. Escrever `DES` ou `ARMA` nela não aciona automaticamente o resolvedor dos campos da ficha Nexus. Para executar um movimento com suas variáveis, custo e imagem, use o atalho criado ao arrastar o dado, ou a chamada de Script abaixo.
 
+### Executar um movimento por Chat
+
+Os novos atalhos criados ao arrastar o dado usam uma macro do tipo **Chat** com este comando:
+
+```text
+/nexus-movimento Actor.ID_DO_ATOR.Item.ID_DO_MOVIMENTO
+```
+
+O UUID aponta para o movimento original. A Nexus verifica a propriedade da ficha e usa suas fórmulas, imagem, parâmetros e custos atuais. O comando não aparece como texto no chat: aparece o resultado do movimento. Isso funciona mesmo com a criação de macros de Script desativada para jogadores.
+
 ### Executar um movimento por Script
 
 ```javascript
@@ -592,7 +602,7 @@ if (mensagem) {
 }
 ```
 
-A macro automática criada pela barra contém `await ...;`, sem `return`. Portanto, executar o documento Macro não devolve diretamente a mensagem. Em uma macro manual que precise devolver esse valor ao chamador, use:
+O atalho automático criado pela barra usa o comando de Chat `/nexus-movimento UUID`. Ele inicia a execução da ficha sem devolver diretamente a mensagem ao chamador. Em uma macro manual de Script que precise devolver esse valor, use:
 
 ```javascript
 return await game.nexus.rollMovement("Actor.ID_DO_ATOR.Item.ID_DO_MOVIMENTO");
@@ -638,7 +648,7 @@ O cadeado protege o arraste na interface. Ele não deve ser interpretado como bl
 
 ### Permissões
 
-Para criar o atalho automaticamente, o usuário precisa poder criar macros e ter a permissão de macros de script. Para executar o movimento, também precisa ter propriedade da ficha original, mesmo quando o custo é zero.
+Os novos atalhos automáticos são macros de Chat e não exigem a permissão de criar macros de script. Cada jogador recebe propriedade da própria macro; ela não é pública por padrão. Para criar e executar o atalho, o usuário precisa ter propriedade da ficha original, mesmo quando o custo é zero. Macros de Script antigas continuam compatíveis quando o jogador pode executá-las.
 
 Compartilhar apenas o documento Macro não compartilha a ficha. O mestre pode configurar as propriedades necessárias; a Nexus não executa a operação com permissões elevadas de um GM.
 
@@ -763,7 +773,7 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 | A tecla não executa | Saia do campo de texto, confira a página atual e os atalhos em Configurar Controles. |
 | A tecla executa outra habilidade | Confira a página e o atalho daquela posição. |
 | A macro usa outro personagem | Ela continua ligada à ficha de origem; arraste o dado da ficha correta. |
-| Não tenho permissão | Confira propriedade da ficha e permissões de criação de macros/script com o mestre. |
+| Não tenho permissão | Confira a propriedade da ficha. Recrie um atalho antigo arrastando o dado novamente após atualizar. |
 | Movimento inexistente | O original pode ter sido excluído ou duplicado. Crie o atalho a partir do movimento atual. |
 | A arma vale zero | Confira se o item está marcado como arma, tem dano definido e está equipado. |
 | Pede um nome estranho, como `d20kh` | Há um modificador de dados não suportado. Use `max(1d20, 1d20)` ou `min(...)`. |
@@ -777,11 +787,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.58** e o núcleo local Foundry **14.371**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.59** e o núcleo local Foundry **14.371**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.58](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.58/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.58](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.58/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.58](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.58/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.59](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.59/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.59](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.59/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.59](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.59/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)
