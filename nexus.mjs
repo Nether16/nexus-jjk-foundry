@@ -16,6 +16,7 @@ import { registerCompendiumReader } from "./module/compendium-reader.mjs";
 import { registerSessionXP } from "./module/session-xp.mjs";
 import { registerResourceCommands } from "./module/resource-commands.mjs";
 import { registerCriticalEffects } from "./module/critical-effects.mjs";
+import { registerFoundryPortalExport } from "./module/portal-export.mjs";
 import { registerKokusenTokenEffects } from "./module/kokusen-token-fx.mjs";
 import { NexusMovementCombat, NexusMovementToken, registerTokenMovementLimits } from "./module/token-movement.mjs";
 
@@ -31,6 +32,7 @@ Hooks.once("init", () => {
   registerSessionXP();
   registerResourceCommands();
   registerCriticalEffects();
+  registerFoundryPortalExport();
   registerKokusenTokenEffects();
   registerTokenMovementLimits();
 

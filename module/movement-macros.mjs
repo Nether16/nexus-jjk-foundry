@@ -6,6 +6,7 @@ export const movementWrites = new WeakMap();
 const rollingActors = new Set();
 const chatRegistrations = new WeakSet();
 const DEFAULT_ICON = "systems/nexus-jjk/assets/icons/d20Icon.png";
+const MOVEMENT_CALL = /^\s*(?:return[^\S\r\n\u2028\u2029]+)?(?:await\s+)?game\s*\.\s*nexus\s*\.\s*rollMovement\s*\(\s*(["'])([^"'\\\r\n\u2028\u2029]+)\1\s*\)\s*;?\s*$/u;
 let assignments = Promise.resolve();
 let deletions = Promise.resolve();
 
@@ -169,12 +170,34 @@ function macroImage(item) {
   return image;
 }
 
-function findMovementMacro(uuid, command) {
-  return game.macros.find(macro => macro.canExecute &&
-    (macro.author?.id ?? macro.author) === game.user.id &&
-    ((macro.type === "script" && macro.command === command) ||
-      (macro.type === "chat" && macro.command === chatMacroCommand(uuid))) &&
-    (!macro.getFlag("nexus-jjk", "movementUuid") || macro.getFlag("nexus-jjk", "movementUuid") === uuid));
+function isOwnMovementMacro(macro, uuid) {
+  return (macro.author?.id ?? macro.author) === game.user.id && macro.getFlag("nexus-jjk", "movementUuid") === uuid;
+}
+
+function matchesMovementMacro(macro, uuid, command) {
+  if (macro?.type === "chat") {
+    const linked = macro.getFlag("nexus-jjk", "movementUuid");
+    return macro.canExecute && (!linked || linked === uuid) && macro.command === chatMacroCommand(uuid);
+  }
+  if (macro?.type !== "script" || !macro.canExecute) return false;
+  const linked = macro.getFlag("nexus-jjk", "movementUuid");
+  if (linked && linked !== uuid) return false;
+  // Macros manuais podem variar na escrita da chamada. Compare o UUID sem executar o script.
+  return macro.command === command || MOVEMENT_CALL.exec(macro.command)?.[2] === uuid;
+}
+
+function findMovementMacro(uuid, slot) {
+  const command = macroCommand(uuid);
+  const selected = game.macros.get(game.user.hotbar?.[slot]);
+  if (matchesMovementMacro(selected, uuid, command)) return selected;
+
+  let fallback;
+  for (const macro of game.macros) {
+    if (!matchesMovementMacro(macro, uuid, command)) continue;
+    if (isOwnMovementMacro(macro, uuid)) return macro;
+    fallback ??= macro;
+  }
+  return fallback;
 }
 
 function deleteMovementMacros(uuid) {
@@ -219,8 +242,7 @@ async function assign(itemOrUuid, absoluteSlot, confirmReplace = false) {
   if (!Number.isInteger(slot) || slot < 1 || slot > 50) throw new Error("Escolha uma posição válida da barra de macros.");
   let item = await readyMovement(itemOrUuid);
   if (!item) return;
-  const command = macroCommand(item.uuid);
-  let macro = findMovementMacro(item.uuid, command);
+  let macro = findMovementMacro(item.uuid, slot);
 
   if (confirmReplace && game.user.hotbar?.[slot] && game.user.hotbar[slot] !== macro?.id) {
     const accepted = await foundry.applications.api.DialogV2.confirm({
@@ -234,6 +256,7 @@ async function assign(itemOrUuid, absoluteSlot, confirmReplace = false) {
     if (accepted !== true) return;
     item = await readyMovement(item.uuid);
     if (!item) return;
+    macro = findMovementMacro(item.uuid, slot);
   }
 
   const appearance = { name: item.name || "Movimento", img: macroImage(item) };
@@ -251,7 +274,7 @@ async function assign(itemOrUuid, absoluteSlot, confirmReplace = false) {
       flags: { "nexus-jjk": { movementUuid: item.uuid } }
     });
     if (!macro) throw new Error("Não foi possível criar o atalho. Verifique a permissão da sua ficha e tente novamente.");
-  } else if (macro.isOwner && macro.canUserModify(game.user, "update", appearance) &&
+  } else if (isOwnMovementMacro(macro, item.uuid) && macro.isOwner && macro.canUserModify(game.user, "update", appearance) &&
       (macro.name !== appearance.name || macro.img !== appearance.img)) {
     await macro.update(appearance);
   }

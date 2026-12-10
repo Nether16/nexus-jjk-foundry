@@ -1,7 +1,8 @@
-import { getAttributeMax, getXpTarget, NEXUS_MAX_LEVEL, NEXUS_ORIGINS, NEXUS_TALENTS } from "./config.mjs";
+import { NEXUS_MAX_LEVEL, NEXUS_ORIGINS } from "./config.mjs";
 import { NEXUS_KNOWLEDGE } from "./knowledge.mjs";
 import { getCurseOrigin } from "./curse-config.mjs";
 import { getShikigamiLevel } from "./shikigami.mjs";
+import { calculateCharacterSheet, calculateShikigamiSheet } from "./sheet-rules.mjs";
 
 const {
   BooleanField,
@@ -87,51 +88,21 @@ export class NexusCharacterData extends foundry.abstract.TypeDataModel {
   prepareDerivedData() {
     super.prepareDerivedData();
 
-    const origin = this._getOriginConfig();
-    const level = Number(this.level) || 0;
-    const vigor = Number(this.attributes.vigor) || 0;
-    const agilidade = Number(this.attributes.agilidade) || 0;
-    const jujutsu = Number(this.attributes.jujutsu) || 0;
-
-    const bonuses = origin.alts?.[this.origin.variant]?.bonuses;
-    const hpBase = origin.hpMultiplier === 100 ? 200 : 100;
-    const extraHpPerLevel = (bonuses?.hpMultiplier ?? origin.hpMultiplier) - origin.hpMultiplier;
-    const levelsAfterFirst = Math.max(level - 1, 0);
-    const eaBase = origin.eaMultiplier === 100 ? 200 : 100;
-    const selectedTalents = new Set(Array.from(
-      this.parent?.type === "character" ? this.parent.items ?? [] : []
-    ).filter(item => item.type === "talent").map(item => item.name));
-    const talentEAPerLevel = NEXUS_TALENTS.reduce((total, talent) =>
-      total + (selectedTalents.has(talent.name) ? talent.eaPerLevel ?? 0 : 0), 0);
-
-    this.hp.max = hpBase + (level * origin.hpMultiplier) + (vigor * 25)
-      + (bonuses?.hpInitial ?? 0) + (levelsAfterFirst * extraHpPerLevel);
-    this.ea.max = origin.hasEA
-      ? eaBase + (level * (origin.eaMultiplier + talentEAPerLevel)) + (jujutsu * 10)
-      : 0;
-
-    this.hp.value = Math.min(Math.max(Number(this.hp.value) || 0, 0), this.hp.max);
-    this.ea.value = Math.min(Math.max(Number(this.ea.value) || 0, 0), this.ea.max);
-    this.movement = 9 + agilidade;
-    this.defense = 10 + agilidade + Math.floor(vigor / 2);
-
-    const spent = [
-      this.attributes.forca,
-      this.attributes.destreza,
-      this.attributes.agilidade,
-      this.attributes.vigor,
-      this.attributes.percepcao,
-      this.attributes.inteligencia,
-      this.attributes.jujutsu,
-      this.attributes.fdv
-    ].reduce(
-      (total, value) => total + (Number(value) || 0),
-      0
-    );
-
-    this.attributePoints = 10 + (level * 5) - spent;
-    this.attributeMax = getAttributeMax(level);
-    this.xp.target = getXpTarget(level);
+    const selectedTalents = Array.from(this.parent?.type === "character" ? this.parent.items ?? [] : [])
+      .filter(item => item.type === "talent").map(item => item.name);
+    const derived = calculateCharacterSheet({
+      level: this.level, attributes: this.attributes, origin: this.origin, selectedTalents,
+      hp: this.hp.value, ea: this.ea.value, originConfig: this._getOriginConfig(),
+    });
+    this.hp.max = derived.hpMax;
+    this.hp.value = derived.hp;
+    this.ea.max = derived.eaMax;
+    this.ea.value = derived.ea;
+    this.movement = derived.movement;
+    this.defense = derived.defense;
+    this.attributePoints = derived.attributePoints;
+    this.attributeMax = derived.attributeMax;
+    this.xp.target = derived.xpTarget;
   }
 }
 
@@ -167,12 +138,10 @@ export class NexusShikigamiData extends foundry.abstract.TypeDataModel {
   prepareDerivedData() {
     super.prepareDerivedData();
     this.level = getShikigamiLevel({ type: "shikigami", system: this });
-    const level = this.level ?? 0;
-    const agilidade = Number(this.attributes.agilidade) || 0;
-    const vigor = Number(this.attributes.vigor) || 0;
-    this.hp.max = 50 + (25 * Math.max(level - 1, 0)) + (vigor * 25);
-    this.hp.value = Math.min(Math.max(Number(this.hp.value) || 0, 0), this.hp.max);
-    this.defense = 10 + agilidade + Math.floor(vigor / 2);
+    const derived = calculateShikigamiSheet({ level: this.level, attributes: this.attributes, hp: this.hp.value });
+    this.hp.max = derived.hpMax;
+    this.hp.value = derived.hp;
+    this.defense = derived.defense;
   }
 }
 

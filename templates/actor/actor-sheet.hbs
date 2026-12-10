@@ -17,12 +17,12 @@
         <span>{{label}}</span>
         <select aria-label="{{label}}" data-origin-select {{#unless @root.editable}}disabled{{/unless}}>
           {{#each @root.origins}}
-            <option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            <option value="{{key}}" {{#if @root.portal}}data-origin-description="{{description}}" data-origin-details="{{details}}" data-origin-variants="{{variants}}" data-origin-image="{{image}}" data-origin-video="{{video}}"{{/if}} {{#if selected}}selected{{/if}}>{{label}}</option>
           {{/each}}
         </select>
       </label>
-      {{#if @root.origin.hasVariants}}
-        <label class="seletor-visual subopcao-visual">
+      {{#if @root.origin.showVariantSelector}}
+        <label class="seletor-visual subopcao-visual" {{#unless @root.origin.hasVariants}}hidden{{/unless}}>
           <span>Variação da origem</span>
           <select aria-label="Variação da origem" data-origin-variant {{#unless @root.editable}}disabled{{/unless}}>
             <option value="">Selecionar variação</option>
@@ -80,7 +80,7 @@
           </option>
 
           {{#each choices}}
-            <option value="{{name}}" {{#if selected}}selected{{/if}}>
+            <option value="{{name}}" {{#if @root.portal}}data-talent-description="{{description}}" data-talent-image="{{image}}"{{/if}} {{#if selected}}selected{{/if}}>
               {{name}}
             </option>
           {{/each}}
@@ -108,7 +108,7 @@
     </summary>
     <div class="conhecimento-texto" id="{{detailsId}}" {{#unless visibleLevels.length}}hidden{{/unless}}>
       {{#each visibleLevels}}
-        <section class="conhecimento-nivel">
+        <section class="conhecimento-nivel" data-knowledge-stage="{{value}}" {{#if hiddenInPortal}}hidden{{/if}}>
           <strong class="conhecimento-titulo-nivel">Nível {{value}} · {{title}}</strong>
           <p class="conhecimento-regras">{{description}}</p>
         </section>
@@ -165,8 +165,8 @@
           </label>
           <button class="botao-icone inventario-excluir" type="button" data-action="deleteItem" aria-label="Excluir item" title="Excluir item" {{#unless @root.editable}}disabled{{/unless}}><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
         </div>
-        {{#if isWeapon}}
-          <details class="inventario-arma" data-ui-disclosure="weapon-{{id}}" open>
+        {{#if showWeaponControls}}
+          <details class="inventario-arma" data-ui-disclosure="weapon-{{id}}" {{#unless isWeapon}}hidden{{/unless}} open>
             <summary class="inventario-arma-resumo">
               <span>Arma</span>
               <span class="inventario-arma-alternar"><span class="arma-ocultar">Ocultar</span><span class="arma-mostrar">Mostrar</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
@@ -430,7 +430,7 @@
             <div class="lista-expansivel" data-sortable-list="technique">
               <button class="botao-visual botao-adicionar" type="button" data-action="createItem" data-type="technique" {{#unless editable}}disabled{{/unless}}><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Adicionar técnica</span></button>
               {{#each items.technique}}
-                <article class="registro-visual" data-item-id="{{id}}" data-sortable-id="{{id}}" draggable="{{#if @root.editable}}true{{else}}false{{/if}}">
+                <article class="registro-visual" data-item-id="{{id}}" {{#if @root.portal}}data-item-type="technique"{{/if}} data-sortable-id="{{id}}" draggable="{{#if @root.editable}}true{{else}}false{{/if}}">
                   {{#if isLearned}}
                   <details class="conhecimento-visual tecnica-aprendida" data-ui-disclosure="technique-{{id}}">
                     <summary class="conhecimento-cabecalho tecnica-aprendida-cabecalho{{#unless hasLearnedLevels}} tecnica-aprendida-sem-patamares{{/unless}}" aria-controls="{{learnedDetailsId}}" title="Arraste para reordenar">
@@ -453,7 +453,7 @@
                     <div class="conhecimento-texto tecnica-aprendida-texto" id="{{learnedDetailsId}}">
                       {{#if learnedDescription}}<div class="tecnica-aprendida-regras tecnica-aprendida-introducao">{{{learnedDescription}}}</div>{{/if}}
                       {{#each visibleLearnedLevels}}
-                        <section class="conhecimento-nivel tecnica-aprendida-patamar">
+                        <section class="conhecimento-nivel tecnica-aprendida-patamar" data-technique-stage="{{value}}" {{#if hiddenInPortal}}hidden{{/if}}>
                           {{#if ../hasLearnedLevels}}<h3 class="conhecimento-titulo-nivel">Patamar {{value}} · {{title}}</h3>{{/if}}
                           <div class="tecnica-aprendida-regras">{{{content}}}</div>
                         </section>
@@ -505,7 +505,7 @@
                   </thead>
                   <tbody data-sortable-list="attack">
                     {{#each items.attack}}
-                      <tr data-item-id="{{id}}" data-sortable-id="{{id}}" draggable="{{#if @root.editable}}true{{else}}false{{/if}}" title="Arraste pelo espaço vazio para reordenar">
+                      <tr data-item-id="{{id}}" {{#if @root.portal}}data-item-type="attack"{{/if}} data-sortable-id="{{id}}" draggable="{{#if @root.editable}}true{{else}}false{{/if}}" title="Arraste pelo espaço vazio para reordenar">
                         <td class="coluna-dado"><button class="botao-icone{{#if @root.editable}} draggable{{/if}}" type="button" data-action="rollAttack" data-movement-macro data-item-id="{{id}}" draggable="{{#if @root.editable}}true{{else}}false{{/if}}" aria-label="Rolar {{name}}" title="Clique para rolar ou arraste para um slot da barra de macros" {{#unless @root.editable}}disabled{{/unless}}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></td>
                         <td class="coluna-imagem">
                           <button class="botao-imagem movimento-imagem" type="button" data-action="editItemImage" aria-label="Alterar imagem do movimento" {{#unless @root.editable}}disabled{{/unless}}>

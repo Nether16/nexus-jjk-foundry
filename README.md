@@ -48,6 +48,14 @@ Shikigamis têm o nível do invocador, com 50 HP no nível 1, mais 25 HP por ní
 
 O mestre pode usar **Vincular invocador**, na área do invocador, para escolher um personagem. Os indicadores ao lado do retrato mostram a distância máxima (JJT em metros) e a Perícia Ocultista (JJT + FDV + INT), que é o total de pontos para distribuir nos quatro atributos do shikigami. Nível e indicadores ficam com “?” sem vínculo; o HP usa a base de 50. Ao vincular, acompanham os valores atuais do invocador. A distância é informativa.
 
+## Publicar fichas no Portal Nexus
+
+1. No Portal Nexus, abra **Área do mestre → Fichas** e clique em **Gerar código de publicação**.
+2. Como mestre no Foundry, abra a lista de atores, expanda **Portal Nexus**, clique em **Publicar fichas no Portal Nexus** e cole o código.
+3. No Portal Nexus, confira as fichas recebidas e vincule cada ficha à conta do jogador.
+
+O código vence em dez minutos e só pode ser usado em uma publicação bem-sucedida. O envio inclui fichas de atores com jogador proprietário. Uma nova publicação atualiza as fichas já enviadas, preservando os vínculos do portal. O botão **Exportar fichas do portal** permite baixar o mesmo conteúdo em JSON para importar manualmente.
+
 ## Desenvolvimento
 
 O ZIP de cada versão já contém os arquivos necessários ao Foundry. Mestres e jogadores não precisam instalar Node.js nem executar comandos.

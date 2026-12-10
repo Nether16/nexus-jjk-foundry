@@ -134,13 +134,26 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     ];
   }
 
-  async _prepareContext(options) {
+  async #flushRichText() {
     // Salva antes de montar o próximo HTML para um render não restaurar texto antigo.
     for (const editor of this.element?.querySelectorAll("prose-mirror[data-item-field], prose-mirror[data-actor-field]") ?? []) {
       editor.save();
     }
     await Promise.all(this.#richTextWrites);
+  }
+
+  async _prepareContext(options) {
+    await this.#flushRichText();
     const context = await super._prepareContext(options);
+    return { ...context, ...this.#buildSheetContext() };
+  }
+
+  async getPortalContext(canSeeInvoker) {
+    await this.#flushRichText();
+    return this.#buildSheetContext({ portal: true, canSeeInvoker });
+  }
+
+  #buildSheetContext({ portal = false, canSeeInvoker = () => false } = {}) {
     const isCurse = this.actor.type === "curse";
     const isShikigami = this.actor.type === "shikigami";
     const visibleTabs = {
@@ -150,10 +163,11 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       techniques: true,
       knowledge: !isCurse && !isShikigami,
       equipment: !isShikigami,
-      notes: !isCurse,
+      notes: !isCurse && !portal,
       history: !isShikigami
     };
-    if (!visibleTabs[this.#activePopup]) this.#activePopup = "movements";
+    if (!portal && !visibleTabs[this.#activePopup]) this.#activePopup = "movements";
+    const activePopup = portal ? "movements" : this.#activePopup;
     const grouped = {
       attack: [],
       talent: [],
@@ -181,10 +195,16 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     for (const item of grouped.technique) {
       const document = this.actor.items.get(item.id);
       const learned = getLearnedTechniqueView(document);
-      if (learned) Object.assign(item, learned, {
-        name: getLearnedTechnique(document).entry.name,
-        learnedDetailsId: `${this.id}-technique-${item.id}`
-      });
+      if (learned) {
+        const { entry, level } = getLearnedTechnique(document);
+        Object.assign(item, learned, {
+          name: entry.name,
+          learnedDetailsId: `${this.id}-technique-${item.id}`,
+          ...(portal ? { visibleLearnedLevels: entry.levels.map(stage => ({
+            ...stage, hiddenInPortal: level < stage.value
+          })) } : {})
+        });
+      }
     }
 
     const lockedTalents = NEXUS_TALENTS.filter(talent => talent.locked);
@@ -216,6 +236,7 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
       const choices = talents.map(talent => ({
         name: talent.name,
+        ...(portal ? { description: talent.description, image: talent.image } : {}),
         selected: talent.name === item?.name
       }));
       const previousAffiliatedDescription = "Você inicia a campanha com uma arma de Grau IV. Marque Arma afiliada no inventário para receber +15 de dano nos níveis 5, 10, 15 e 20.";
@@ -234,6 +255,10 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     for (const type of ["technique", "knowledge", "equipment"]) {
       const items = grouped[type];
+      if (portal) {
+        if (items[0]) items[0].selected = true;
+        continue;
+      }
       if (!items.some(item => item.id === this.#selectedItems[type])) {
         this.#selectedItems[type] = items[0]?.id ?? null;
       }
@@ -244,6 +269,7 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     for (const item of grouped.equipment) {
       const document = this.actor.items.get(item.id);
       item.isWeapon = document.isWeapon;
+      item.showWeaponControls = item.isWeapon || portal;
       item.equipped = item.id === equippedWeaponId;
       item.weaponDamage = Number(item.system.weaponDamage) || 0;
       const damage = getWeaponDamageDetails(document);
@@ -277,20 +303,21 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const selectedVariant = originVariants.find(variant => variant.selected);
     const variant = selectedVariant ? origin.alts[selectedVariant.key] : null;
 
+    const shikigamiReference = isShikigami ? getShikigamiReference(this.actor) : null;
     return {
-      ...context,
-      actor: this.actor,
+      actor: portal ? { id: this.actor.id, name: this.actor.name } : this.actor,
+      portal,
       system: this.actor.system,
       isCurse,
       isShikigami,
-      shikigamiReference: isShikigami ? getShikigamiReference(this.actor) : null,
-      canConfigureShikigami: isShikigami && this.isEditable && Boolean(game.user?.isGM),
+      shikigamiReference: portal && shikigamiReference && !canSeeInvoker(shikigamiReference.invoker) ? null : shikigamiReference,
+      canConfigureShikigami: !portal && isShikigami && this.isEditable && Boolean(game.user?.isGM),
       visibleTabs,
       tabCount: Object.values(visibleTabs).filter(Boolean).length,
-      editable: this.isEditable,
-      isGM: Boolean(game.user?.isGM),
-      activePopup: this.#activePopup,
-      activeTabs: this.#activePopup ? { [this.#activePopup]: true } : {},
+      editable: !portal && this.isEditable,
+      isGM: !portal && Boolean(game.user?.isGM),
+      activePopup,
+      activeTabs: activePopup ? { [activePopup]: true } : {},
       attributes: Object.entries(NEXUS_ATTRIBUTES)
         .filter(([key]) => !isShikigami || SHIKIGAMI_ATTRIBUTE_KEYS.includes(key))
         .map(([key, config]) => ({
@@ -304,7 +331,15 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       origins: Object.entries(origins).map(([key, config]) => ({
         key,
         label: config.label,
-        selected: key === originData.key
+        selected: key === originData.key,
+        ...(portal ? {
+          description: config.description,
+          details: config.details,
+          image: config.image,
+          variants: JSON.stringify(Object.entries(config.alts ?? {})
+            .filter(([, entry]) => entry && typeof entry === "object" && !Array.isArray(entry))
+            .map(([id, entry]) => ({ id, label: entry.label || id, details: entry.details || entry.description || "" })))
+        } : {})
       })),
       origin: {
         ...origin,
@@ -313,6 +348,7 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         description: originData.description || origin.description,
         effects: originData.effects,
         hasVariants: originVariants.length > 0,
+        showVariantSelector: portal || originVariants.length > 0,
         variants: originVariants,
         variantDetails: variant?.details || variant?.description || ""
       },
@@ -329,7 +365,8 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           description: entry.description,
           detailsId: `${this.id}-knowledge-${id}`,
           levels,
-          visibleLevels: levels.filter(({ value }) => value <= level)
+          visibleLevels: portal ? levels.map(stage => ({ ...stage, hiddenInPortal: level < stage.value })) :
+            levels.filter(({ value }) => value <= level)
         };
       }),
       talentSlots,

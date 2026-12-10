@@ -49,12 +49,12 @@ async function setup(t, { userId = "gm", gmId = "gm" } = {}) {
       user.hotbar[slot] = macro.id;
     } };
 
-  function macro(id, { uuid = item.uuid, author = userId, allowed = true, command,
+  function macro(id, { uuid = item.uuid, author = userId, allowed = true, command, canExecute = true,
     type = "script" } = {}) {
     const flags = { "nexus-jjk": { movementUuid: uuid } };
     const document = { id, name: item.name, img: item.img, type, author, flags,
       command: command ?? `await game.nexus.rollMovement(${JSON.stringify(item.uuid)});`,
-      isOwner: true, canExecute: true,
+      isOwner: true, canExecute,
       getFlag: (scope, key) => flags[scope]?.[key],
       canUserModify: (_user, action) => action !== "delete" || allowed,
       async update(changes) { Object.assign(document, changes); },
@@ -269,6 +269,71 @@ test("arrastar movimento de shikigami para a barra cria um atalho executável", 
   assert.equal(created?.command, `/nexus-movimento ${env.item.uuid}`);
   assert.deepEqual(env.warnings, []);
   assert.deepEqual(env.errors, []);
+});
+
+test("arrastar para a hotbar reutiliza macro compartilhada executável de outro autor", async t => {
+  const env = await setup(t, { userId: "player" });
+  const shared = env.macro("shared", { author: { id: "gm" } });
+  shared.name = "Nome escolhido pelo mestre";
+  env.user.hasPermission = () => false;
+
+  const handled = env.hooks.get("hotbarDrop")({}, {
+    type: "Item", nexusMovement: true, uuid: env.item.uuid
+  }, 12);
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(handled, false);
+  assert.equal(env.user.hotbar[12], shared.id);
+  assert.equal(shared.name, "Nome escolhido pelo mestre");
+  assert.equal(env.macros.size, 1);
+  assert.deepEqual(env.errors, []);
+});
+
+test("reutiliza uma chamada manual pelo UUID e ignora macros incompatíveis", async t => {
+  const env = await setup(t, { userId: "player" });
+  const other = "Actor.outro.Item.golpe";
+  env.macro("private", { author: "other", canExecute: false });
+  env.macro("other-movement", { command: `await game.nexus.rollMovement("${other}");` });
+  env.macro("conflicting-flag", { uuid: other });
+  env.macro("other-command", { command: `await game.nexus.rollMovement("${env.item.uuid}");\nconsole.log("extra");` });
+  env.macro("unreachable", { command: `return\nawait game.nexus.rollMovement("${env.item.uuid}");` });
+  const manual = env.macro("manual", { command: ` return await game.nexus.rollMovement( '${env.item.uuid}' ) ` });
+  delete manual.flags["nexus-jjk"].movementUuid;
+  manual.name = "Meu atalho";
+  manual.img = "icone-manual.png";
+
+  assert.equal(await env.api.assignMovementMacro(env.item.uuid, 12), manual);
+  assert.equal(env.user.hotbar[12], manual.id);
+  assert.equal(manual.name, "Meu atalho");
+  assert.equal(manual.img, "icone-manual.png");
+});
+
+test("preserva o macro correto que já está no slot e prefere o próprio para outro slot", async t => {
+  const env = await setup(t, { userId: "player" });
+  const shared = env.macro("shared", { author: "other" });
+  const own = env.macro("own");
+  env.user.hotbar[12] = shared.id;
+  env.item.name = "Golpe atualizado";
+
+  assert.equal(await env.api.assignMovementMacro(env.item.uuid, 12), shared);
+  assert.equal(await env.api.assignMovementMacro(env.item.uuid, 13), own);
+  assert.equal(own.name, env.item.name);
+  assert.equal(shared.name, "Golpe");
+});
+
+test("dois atalhos preparados juntos compartilham a mesma criação", async t => {
+  const env = await setup(t, { userId: "player" });
+  let creates = 0;
+  env.onCreate = async () => { creates++; };
+
+  const [first, second] = await Promise.all([
+    env.api.assignMovementMacro(env.item.uuid, 12),
+    env.api.assignMovementMacro(env.item.uuid, 13)
+  ]);
+
+  assert.equal(creates, 1);
+  assert.equal(first, second);
+  assert.equal(env.user.hotbar[12], env.user.hotbar[13]);
 });
 
 test("macro de shikigami resolve o movimento atual e usa a rolagem da ficha", async t => {
