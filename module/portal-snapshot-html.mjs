@@ -13,7 +13,11 @@ const OPTION_FIELDS = new Set(["data-origin-description", "data-origin-details",
 const CONSULT_LEVELS = { setTechniqueLevel: ["data-technique-level", "data-technique-stage"], setKnowledgeLevel: ["data-knowledge-level", "data-knowledge-stage"] };
 const ASSET_PATH = /^nexus-asset:(?:images\/nexus-(?:portrait|item)\.webp|icons\/(?:Tori|d20Icon)\.webp|journal\/(?:barreira-cortina\.gif|reforco-amaldicoado\.webp))$/;
 const FOUND_RASTER = /^\/media\/foundry-[a-f0-9]{64}$/;
-const CDN_HOSTS = new Set(["cdn.discordapp.com", "media.discordapp.net", "i.imgur.com", "assets.forge-vtt.com", "blob.firecast.com.br"]);
+const CDN_HOSTS = new Set([
+  "cdn.discordapp.com", "media.discordapp.net", "i.imgur.com", "assets.forge-vtt.com", "blob.firecast.com.br",
+  "media.tenor.com", "media1.tenor.com", "media.sketchfab.com", "cdna.artstation.com", "cdnb.artstation.com",
+  "i.namu.wiki", "i.redd.it", "i.pinimg.com", "i.makeagif.com",
+]);
 const SOURCE_IMAGE = /^data:image\/webp;base64,[a-z0-9+/]+={0,2}$/i;
 const IDENTIFIER = /^[\w-]{1,120}$/;
 const TEXT_STYLES = {

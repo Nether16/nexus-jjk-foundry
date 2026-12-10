@@ -1361,6 +1361,12 @@
   cursor: default;
 }
 
+.nexus-jjk button:not(:disabled):not([aria-disabled="true"]):not([draggable="true"]),
+.nexus-portal-export > summary,
+.nexus-portal-export button:not(:disabled) {
+  cursor: pointer;
+}
+
 .nexus-jjk :is(.botao-visual, .botao-icone, .entrada-visual):hover {
   border-color: var(--nexus-cor-realce);
   background: color-mix(in srgb, var(--nexus-cor-moldura) 18%, var(--nexus-cor-painel));
