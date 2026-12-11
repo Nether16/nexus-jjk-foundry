@@ -47,6 +47,14 @@ export function publicPortalMedia(value) {
   } catch { return false; }
 }
 
+export function originalMediaLink(value) {
+  if (typeof value !== "string" || value.length > 4096 || /[\u0000-\u0020\u007f\\]/u.test(value)) return "";
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? value : "";
+  } catch { return ""; }
+}
+
 export function imageAllowed(value) {
   return typeof value === "string" && value.length <= 48000 &&
     (ASSET_PATH.test(value) || SOURCE_IMAGE.test(value) || FOUND_RASTER.test(value) || publicPortalMedia(value));
@@ -112,6 +120,7 @@ function sanitizeTemplate(fragment, sheet) {
         name.startsWith("aria-") || (name === "id" && IDENTIFIER.test(value)) ||
         DATA_ATTRIBUTES.has(name) || editingAttribute(tag, name, value));
       const image = isMedia && (name === "alt" || (name === "src" && imageAllowed(value)) ||
+        (name === "data-nexus-image-source" && originalMediaLink(value)) ||
         ((name === "width" || name === "height") && /^[1-9]\d{0,3}$/.test(value)));
       const video = tag === "video" && ["autoplay", "loop", "muted", "playsinline", "controls"].includes(name);
       const control = sheet && (
@@ -158,8 +167,11 @@ export async function embedPortalRichText(html, resolveImage, dom = document) {
   for (const image of template.content.querySelectorAll("img[src], video[src]")) {
     const source = image.getAttribute("src");
     const embedded = bundledImage(source) || (imageAllowed(source) && !publicPortalMedia(source) ? source : await resolveImage(source, image.localName === "video"));
-    if (embedded && imageAllowed(embedded)) image.setAttribute("src", embedded);
-    else image.remove();
+    if (embedded && imageAllowed(embedded)) {
+      const original = originalMediaLink(source);
+      if (original && original !== embedded) image.setAttribute("data-nexus-image-source", original);
+      image.setAttribute("src", embedded);
+    } else image.remove();
   }
   sanitizeTemplate(template.content, false);
   return template.innerHTML;

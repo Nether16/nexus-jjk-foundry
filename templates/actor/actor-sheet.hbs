@@ -157,7 +157,7 @@
     {{#each @root.items.equipment}}
       <section class="detalhe-visual inventario-detalhe{{#if selected}} active{{/if}}" aria-label="Detalhes de {{name}}" data-detail-type="equipment" data-detail-item-id="{{id}}" data-item-id="{{id}}" {{#unless selected}}hidden{{/unless}}>
         <div class="detalhe-cabecalho">
-          <button class="botao-imagem detalhe-imagem" type="button" data-action="editItemImage" aria-label="Alterar imagem do item" {{#unless @root.editable}}disabled{{/unless}}><img src="{{img}}" alt=""></button>
+          <button class="botao-imagem detalhe-imagem" type="button" data-action="editItemImage" aria-label="Alterar imagem do item" {{#unless @root.editable}}disabled{{/unless}}><img src="{{img}}" alt=""{{#if portalImageSource}} data-nexus-image-source="{{portalImageSource}}"{{/if}}></button>
           <input class="titulo-visual" type="text" data-item-field="name" value="{{name}}" placeholder="Nome do item" aria-label="Nome do item" {{#unless @root.editable}}disabled{{/unless}}>
           <label class="inventario-tipo-arma">
             <input type="checkbox" data-item-field="system.isWeapon" {{#if isWeapon}}checked{{/if}} {{#unless @root.editable}}disabled{{/unless}}>
@@ -257,6 +257,7 @@
         <img
           class="characterImage"
           src="{{actor.img}}"
+          {{#if actor.portalImageSource}}data-nexus-image-source="{{actor.portalImageSource}}"{{/if}}
           data-action="editImage"
           data-edit="img"
           alt="Imagem de {{actor.name}}"
@@ -509,7 +510,7 @@
                         <td class="coluna-dado"><button class="botao-icone{{#if @root.editable}} draggable{{/if}}" type="button" data-action="rollAttack" data-movement-macro data-item-id="{{id}}" draggable="{{#if @root.editable}}true{{else}}false{{/if}}" aria-label="Rolar {{name}}" title="Clique para rolar ou arraste para um slot da barra de macros" {{#unless @root.editable}}disabled{{/unless}}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></td>
                         <td class="coluna-imagem">
                           <button class="botao-imagem movimento-imagem" type="button" data-action="editItemImage" aria-label="Alterar imagem do movimento" {{#unless @root.editable}}disabled{{/unless}}>
-                            {{#if hasCustomImage}}<img src="{{img}}" alt="">{{else}}<i class="fa-regular fa-image" aria-hidden="true"></i>{{/if}}
+                            {{#if hasCustomImage}}<img src="{{img}}" alt=""{{#if portalImageSource}} data-nexus-image-source="{{portalImageSource}}"{{/if}}>{{else}}<i class="fa-regular fa-image" aria-hidden="true"></i>{{/if}}
                           </button>
                         </td>
                         <td{{#if @root.isShikigami}} data-label="Movimento"{{/if}}><input type="text" data-item-field="name" value="{{name}}" placeholder="Nome" aria-label="Nome do movimento" {{#unless @root.editable}}disabled{{/unless}}></td>

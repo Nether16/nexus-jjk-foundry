@@ -1,5 +1,5 @@
 import { NexusActorSheet } from "./sheets/nexus-actor-sheet.mjs";
-import { embedPortalRichText, preparePortalSheetMarkup, publicPortalMedia } from "./portal-snapshot-html.mjs";
+import { embedPortalRichText, originalMediaLink, preparePortalSheetMarkup, publicPortalMedia } from "./portal-snapshot-html.mjs";
 import { createPortalMedia } from "./portal-media.mjs";
 import { publicationCode, publishPortalSnapshot, serializePortalSnapshot } from "./portal-publish.mjs";
 import { APPEARANCE_DEFAULTS, readAppearance, wallpaperURL } from "./sheets/nexus-appearance.mjs";
@@ -15,7 +15,7 @@ async function portalAppearance(actor, media) {
   return { ...colors, wallpaper: await media.collect(wallpaperURL(wallpaper), { size: 920 }) };
 }
 
-async function safeSheetContext(context, portrait, media) {
+async function safeSheetContext(context, portrait, portraitSource, media) {
   const { actor, isShikigami, items, origin, origins, system, talentSlots } = context;
   const rich = markup => embedPortalRichText(markup, (source, video) => media.collect(source, { size: 720, video }));
   const [originImage, originOptions, talents, attack, equipment, techniques, history, description, effects] = await Promise.all([
@@ -34,11 +34,12 @@ async function safeSheetContext(context, portrait, media) {
     })),
     Promise.all(items.attack.map(async item => {
       const img = item.hasCustomImage ? await media.collect(item.img, { size: 160 }) : "";
-      return { ...item, img, hasCustomImage: Boolean(img) };
+      return { ...item, img, hasCustomImage: Boolean(img), portalImageSource: img ? originalMediaLink(item.img) : "" };
     })),
     Promise.all((isShikigami ? [] : items.equipment).map(async item => ({
       ...item,
       img: (await media.collect(item.img, { size: 240 })) || "nexus-asset:images/nexus-item.webp",
+      portalImageSource: originalMediaLink(item.img),
       system: { ...item.system, description: await rich(item.system.description) }
     }))),
     Promise.all(items.technique.map(async item => ({
@@ -52,7 +53,7 @@ async function safeSheetContext(context, portrait, media) {
     rich(system.history), rich(origin.description), rich(origin.effects)
   ]);
   return {
-    ...context, actor: { ...actor, img: portrait }, system: { ...system, history },
+    ...context, actor: { ...actor, img: portrait, portalImageSource: portraitSource }, system: { ...system, history },
     origins: originOptions, origin: { ...origin, image: originImage, description, effects },
     talentSlots: talents, items: { attack, equipment, technique: techniques }
   };
@@ -93,7 +94,7 @@ async function exportCharacter(actor, users, worldId, render, media) {
   const [portrait, appearance] = await Promise.all([
     media.collect(actor.img, { size: 630 }), portalAppearance(actor, media)
   ]);
-  const snapshot = await safeSheetContext(context, portrait || FALLBACK_IMAGE, media);
+  const snapshot = await safeSheetContext(context, portrait || FALLBACK_IMAGE, portrait ? originalMediaLink(actor.img) : "", media);
   const template = NexusActorSheet.PARTS.form.template;
   const html = preparePortalSheetMarkup(await render(template, snapshot));
   const { isShikigami, attributes, system } = context;
