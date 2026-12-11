@@ -1,7 +1,7 @@
 import { publicPortalMedia } from "./portal-snapshot-html.mjs";
 
 const MAX_FILE = 4_200_000;
-const MAX_PACKAGE = 18_000_000;
+const MAX_PACKAGE = 90_000_000;
 const RASTER = /^image\/(?:gif|jpeg|png|webp|avif)$/;
 
 function base64(bytes) {

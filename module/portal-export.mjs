@@ -1,7 +1,7 @@
 import { NexusActorSheet } from "./sheets/nexus-actor-sheet.mjs";
 import { embedPortalRichText, preparePortalSheetMarkup, publicPortalMedia } from "./portal-snapshot-html.mjs";
 import { createPortalMedia } from "./portal-media.mjs";
-import { publicationCode, publishPortalSnapshot } from "./portal-publish.mjs";
+import { publicationCode, publishPortalSnapshot, serializePortalSnapshot } from "./portal-publish.mjs";
 import { APPEARANCE_DEFAULTS, readAppearance, wallpaperURL } from "./sheets/nexus-appearance.mjs";
 import { getShikigamiInvoker } from "./shikigami.mjs";
 
@@ -155,11 +155,11 @@ async function downloadPortalSnapshot() {
     const snapshot = await portalSnapshot();
     if (!snapshot) return;
     const date = snapshot.capturedAt.slice(0, 10);
-    foundry.utils.saveDataToFile(JSON.stringify(snapshot), "application/json", `nexus-fichas-${date}.json`);
+    foundry.utils.saveDataToFile(serializePortalSnapshot(snapshot), "application/json", `nexus-fichas-${date}.json`);
     ui.notifications.info(`${snapshot.characters.length} ficha(s) exportada(s) para o portal.`);
   } catch (error) {
     console.error("Nexus JJK | Falha ao exportar fichas para o portal.", error);
-    ui.notifications.error("Não foi possível exportar as fichas para o portal.");
+    ui.notifications.error(error.message || "Não foi possível exportar as fichas para o portal.");
   }
 }
 

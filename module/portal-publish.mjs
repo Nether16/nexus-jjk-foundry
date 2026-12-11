@@ -1,5 +1,6 @@
 const PORTAL_PUBLISH_URL = "https://nexus-jujutsu-rpg.frilledmerit18.chatgpt.site/api/foundry/publish";
 const PUBLICATION_CODE = /^[a-f0-9]{64}$/u;
+const MAX_SNAPSHOT = 100_000_000;
 
 export function publicationCode(value) {
   const code = String(value ?? "").trim().toLowerCase();
@@ -7,10 +8,15 @@ export function publicationCode(value) {
   return code;
 }
 
+export function serializePortalSnapshot(snapshot) {
+  const body = JSON.stringify(snapshot);
+  if (new Blob([body]).size > MAX_SNAPSHOT) throw new Error("O arquivo de fichas ultrapassa o limite de 100 MB do portal.");
+  return body;
+}
+
 export async function publishPortalSnapshot(snapshot, value) {
   const code = publicationCode(value);
-  const body = JSON.stringify(snapshot);
-  if (new Blob([body]).size > 24_000_000) throw new Error("O arquivo de fichas ultrapassa o limite de 24 MB do portal.");
+  const body = serializePortalSnapshot(snapshot);
   let response;
   try {
     response = await fetch(PORTAL_PUBLISH_URL, {
@@ -19,7 +25,7 @@ export async function publishPortalSnapshot(snapshot, value) {
       redirect: "error",
       headers: { Authorization: `Bearer ${code}`, "Content-Type": "application/json" },
       body,
-      signal: AbortSignal.timeout(120_000)
+      signal: AbortSignal.timeout(8 * 60_000)
     });
   } catch {
     throw new Error("Não foi possível conectar ao Portal Nexus. Confira no portal se as fichas chegaram antes de tentar novamente.");
