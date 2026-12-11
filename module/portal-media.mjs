@@ -1,7 +1,7 @@
 import { publicPortalMedia } from "./portal-snapshot-html.mjs";
 
 const MAX_FILE = 4_200_000;
-const MAX_PACKAGE = 12_000_000;
+const MAX_PACKAGE = 18_000_000;
 const RASTER = /^image\/(?:gif|jpeg|png|webp|avif)$/;
 
 function base64(bytes) {
@@ -71,7 +71,7 @@ export function createPortalMedia() {
             const bytes = new Uint8Array(await blob.arrayBuffer());
             const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("");
             const path = "/media/foundry-" + hash;
-            if (!files.has(path) && files.size < 350 && used + Math.ceil(bytes.length / 3) * 4 <= MAX_PACKAGE) {
+            if (!files.has(path) && files.size < 500 && used + Math.ceil(bytes.length / 3) * 4 <= MAX_PACKAGE) {
               const data = base64(bytes);
               files.set(path, { path, data });
               used += data.length;

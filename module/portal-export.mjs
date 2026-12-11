@@ -1,8 +1,9 @@
 import { NexusActorSheet } from "./sheets/nexus-actor-sheet.mjs";
-import { embedPortalRichText, getPortalRichText, preparePortalSheetMarkup, publicPortalMedia } from "./portal-snapshot-html.mjs";
+import { embedPortalRichText, preparePortalSheetMarkup, publicPortalMedia } from "./portal-snapshot-html.mjs";
 import { createPortalMedia } from "./portal-media.mjs";
 import { publicationCode, publishPortalSnapshot } from "./portal-publish.mjs";
 import { APPEARANCE_DEFAULTS, readAppearance, wallpaperURL } from "./sheets/nexus-appearance.mjs";
+import { getShikigamiInvoker } from "./shikigami.mjs";
 
 const ACTOR_TYPES = new Set(["character", "curse", "shikigami"]);
 const FALLBACK_IMAGE = "nexus-asset:images/nexus-portrait.webp";
@@ -58,27 +59,7 @@ async function safeSheetContext(context, portrait, media) {
 }
 
 function recordsFrom(context) {
-  const techniques = context.items.technique.map(item => ({
-    sourceId: item.id,
-    type: "technique",
-    name: item.name,
-    description: getPortalRichText(item.system.description || item.learnedDescription),
-    learned: Boolean(item.isLearned),
-    tiers: item.visibleLearnedLevels?.filter(stage => !stage.hiddenInPortal)
-      .map(({ value, title }) => `${value} · ${title}`).join("\n") ?? ""
-  }));
-  const inventory = context.items.equipment.map(item => ({
-    sourceId: item.id,
-    type: "item",
-    name: item.name,
-    description: getPortalRichText(item.system.description),
-    weapon: item.isWeapon,
-    affiliatedWeapon: item.system.isAffiliatedWeapon,
-    damage: item.isWeapon ? item.weaponDamage : null,
-    totalDamage: item.isWeapon ? item.weaponDamageTotal : null,
-    accuracy: item.isWeapon ? item.weaponAccuracy : null
-  }));
-  return [...techniques, ...inventory];
+  return [...context.items.technique, ...context.items.equipment].map(item => ({ sourceId: item.id, name: item.name }));
 }
 
 function resourceValue(resource) {
@@ -141,9 +122,18 @@ export async function buildFoundryPortalExport() {
   const folderIds = new Set(folders.map(folder => folder.sourceId));
   const characters = [];
   const media = createPortalMedia();
+  const ownersByActor = new Map();
+  const ownersOf = actor => {
+    if (!ownersByActor.has(actor.id)) ownersByActor.set(actor.id, players.filter(user =>
+      actor.testUserPermission(user, "OWNER") && (user.character?.id === actor.id ||
+        actor.ownership?.[user.id] === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER)));
+    return ownersByActor.get(actor.id);
+  };
   for (const actor of game.actors.contents) {
     if (!ACTOR_TYPES.has(actor.type)) continue;
-    const owners = players.filter(user => actor.testUserPermission(user, "OWNER"));
+    const invoker = getShikigamiInvoker(actor);
+    const ownPlayers = ownersOf(actor);
+    const owners = ownPlayers.length || !invoker ? ownPlayers : ownersOf(invoker);
     if (!owners.length) continue;
     const character = await exportCharacter(actor, owners, worldId, render, media);
     const destination = portalFolderId(worldId, folderId(actor.folder));

@@ -9,6 +9,8 @@ export function publicationCode(value) {
 
 export async function publishPortalSnapshot(snapshot, value) {
   const code = publicationCode(value);
+  const body = JSON.stringify(snapshot);
+  if (new Blob([body]).size > 24_000_000) throw new Error("O arquivo de fichas ultrapassa o limite de 24 MB do portal.");
   let response;
   try {
     response = await fetch(PORTAL_PUBLISH_URL, {
@@ -16,8 +18,8 @@ export async function publishPortalSnapshot(snapshot, value) {
       credentials: "omit",
       redirect: "error",
       headers: { Authorization: `Bearer ${code}`, "Content-Type": "application/json" },
-      body: JSON.stringify(snapshot),
-      signal: AbortSignal.timeout(60_000)
+      body,
+      signal: AbortSignal.timeout(120_000)
     });
   } catch {
     throw new Error("Não foi possível conectar ao Portal Nexus. Confira no portal se as fichas chegaram antes de tentar novamente.");
