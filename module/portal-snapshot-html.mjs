@@ -17,6 +17,8 @@ const CDN_HOSTS = new Set([
   "cdn.discordapp.com", "media.discordapp.net", "i.imgur.com", "assets.forge-vtt.com", "blob.firecast.com.br",
   "media.tenor.com", "media1.tenor.com", "media.sketchfab.com", "cdna.artstation.com", "cdnb.artstation.com",
   "i.namu.wiki", "i.redd.it", "i.pinimg.com", "i.makeagif.com",
+  "c.tenor.com", "static.klipy.com", "static2.klipy.com", "giffiles.alphacoders.com", "res.cloudinary.com",
+  "media.giphy.com", "i.giphy.com", "media1.giphy.com", "media2.giphy.com", "media3.giphy.com", "media4.giphy.com",
 ]);
 const SOURCE_IMAGE = /^data:image\/webp;base64,[a-z0-9+/]+={0,2}$/i;
 const IDENTIFIER = /^[\w-]{1,120}$/;
@@ -45,6 +47,21 @@ export function publicPortalMedia(value) {
     return url.protocol === "https:" && !url.port && !url.username && !url.password &&
       (CDN_HOSTS.has(url.hostname) || /^images-ext-\d+\.discordapp\.net$/.test(url.hostname));
   } catch { return false; }
+}
+
+// As prévias do Discord podem parar de responder antes da mídia original.
+export function discordMediaOrigin(value) {
+  if (!publicPortalMedia(value)) return "";
+  const proxy = new URL(value);
+  if (proxy.hostname === "media.discordapp.net" && proxy.pathname.startsWith("/attachments/")) {
+    proxy.hostname = "cdn.discordapp.com";
+    for (const key of ["format", "quality", "width", "height"]) proxy.searchParams.delete(key);
+    return proxy.href;
+  }
+  if (!/^images-ext-\d+\.discordapp\.net$/.test(proxy.hostname)) return "";
+  const match = /^\/external\/[\w-]+\/https\/([a-z0-9.-]+)(\/.+)$/i.exec(proxy.pathname);
+  if (!match || !CDN_HOSTS.has(match[1].toLowerCase())) return "";
+  return "https://" + match[1] + match[2];
 }
 
 export function originalMediaLink(value) {
@@ -164,14 +181,21 @@ function richFragment(html, dom) {
 
 export async function embedPortalRichText(html, resolveImage, dom = document) {
   const template = richFragment(html, dom);
-  for (const image of template.content.querySelectorAll("img[src], video[src]")) {
-    const source = image.getAttribute("src");
-    const embedded = bundledImage(source) || (imageAllowed(source) && !publicPortalMedia(source) ? source : await resolveImage(source, image.localName === "video"));
-    if (embedded && imageAllowed(embedded)) {
+  for (const image of template.content.querySelectorAll("img[src], video")) {
+    const video = image.localName === "video";
+    const sources = [image.getAttribute("src")];
+    if (video) for (const entry of image.querySelectorAll(":scope > source[src]")) sources.push(entry.getAttribute("src"));
+    image.removeAttribute("src");
+    for (const source of sources) {
+      if (!source?.trim()) continue;
+      const embedded = bundledImage(source) || (imageAllowed(source) && !publicPortalMedia(source) ? source : await resolveImage(source, video));
+      if (!embedded || !imageAllowed(embedded)) continue;
       const original = originalMediaLink(source);
       if (original && original !== embedded) image.setAttribute("data-nexus-image-source", original);
       image.setAttribute("src", embedded);
-    } else image.remove();
+      break;
+    }
+    if (!image.hasAttribute("src")) image.remove();
   }
   sanitizeTemplate(template.content, false);
   return template.innerHTML;
