@@ -7,18 +7,33 @@ export function registerRichTextAutosave() {
         if (!editor) return {};
 
         let timer;
+        const controller = new AbortController();
+        const save = () => {
+          clearTimeout(timer);
+          timer = undefined;
+          if (editor.isConnected && !editor.disabled) editor.save();
+        };
+        if (editor.hasAttribute("data-ui-content")) {
+          editor.addEventListener("focusout", event => {
+            if (!event.relatedTarget || !editor.contains(event.relatedTarget)) save();
+          }, { signal: controller.signal });
+          // No modo de código HTML, digitar não altera o documento do ProseMirror.
+          editor.addEventListener("input", event => {
+            if (!event.target.matches?.(".source-editor")) return;
+            clearTimeout(timer);
+            timer = setTimeout(save, 300);
+          }, { signal: controller.signal });
+        }
         return {
           update(view, previousState) {
             if (view.state.doc.eq(previousState.doc)) return;
 
             clearTimeout(timer);
-            timer = setTimeout(() => {
-              timer = undefined;
-              if (editor.isConnected && !editor.disabled) editor.save();
-            }, 300);
+            timer = setTimeout(save, 300);
           },
           destroy() {
             clearTimeout(timer);
+            controller.abort();
           }
         };
       }

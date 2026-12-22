@@ -558,9 +558,10 @@ export class NexusActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
   }
 
-  async _preClose(options) {
-    await this.#visualUI.flush();
-    await super._preClose(options);
+  async close(options = {}) {
+    // ApplicationV2 não usa o retorno de _preClose para cancelar o fechamento.
+    if (await this.#visualUI.flush() === false) return this;
+    return super.close(options);
   }
 
   _onClose(options) {

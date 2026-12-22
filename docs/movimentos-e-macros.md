@@ -1,6 +1,6 @@
 # Movimentos, fórmulas e macros — Nexus
 
-Documentação de uso • Nexus 0.4.59 • Foundry VTT 14 • Revisada em 03/12/2026.
+Documentação de uso • Nexus 0.4.66 • Foundry VTT 14 • Revisada em 20/12/2026.
 
 Este manual reúne os recursos implementados para montar movimentos, escrever fórmulas, publicar resultados no chat e executar habilidades pela barra de macros. Os exemplos usam a sintaxe da ficha Nexus. Os comandos de chat e os scripts do Foundry são apresentados separadamente.
 
@@ -40,6 +40,12 @@ O sistema soma a rota percorrida entre vários arrastos, incluindo diagonais e c
 O saldo renova quando começa o turno do próprio combatente. Trocar para o turno de outra pessoa não devolve a movimentação já gasta. Fora de um combate iniciado, os tokens são livres. O mestre pode reposicionar qualquer token sem limite e sem consumir a movimentação do jogador, inclusive para autorizar exceções como Disparada.
 
 A opção **Limitar deslocamento em combate** fica nas definições do sistema e começa ativada. Use a distância e as unidades corretas na configuração da cena; a escala padrão do Nexus é 1 m. Cenas em pés/ft também são convertidas para metros.
+
+### Salvamento das anotações
+
+As anotações salvam automaticamente após uma pausa na digitação e ao sair do editor. Trocar de anotação ou fechar a ficha captura o texto atual, inclusive no modo HTML. O fechamento aguarda as gravações pendentes. Se o Foundry não confirmar o salvamento, a ficha permanece aberta com o texto e mostra um aviso; tente fechá-la novamente para repetir a gravação.
+
+Ao atualizar ou sair da página com anotações pendentes ou com erro de gravação, o navegador pode pedir confirmação. Aguarde o salvamento antes de sair. Essa proteção não recupera texto perdido anteriormente nem garante persistência após uma falha abrupta do navegador ou do computador.
 
 ### Cópias independentes de Maldições
 
@@ -787,11 +793,11 @@ Os títulos Dano, Cura e Condição não transformam o resultado em uma ação a
 
 ## 21. Referências e versão
 
-Esta documentação foi conferida contra a implementação Nexus **0.4.59** e o núcleo local Foundry **14.371**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
+Esta documentação foi conferida contra a implementação Nexus **0.4.66** e o núcleo local Foundry **14.371**. Os exemplos matemáticos principais, parâmetros, vantagem/desvantagem e limitações de dados foram verificados no motor da Nexus com o Roll nativo do Foundry.
 
-- [Motor de fórmulas da Nexus, versão 0.4.59](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.59/module/formula-engine.mjs)
-- [Integração de macros da Nexus, versão 0.4.59](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.59/module/movement-macros.mjs)
-- [Dados e arma equipada da Nexus, versão 0.4.59](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.59/module/documents.mjs)
+- [Motor de fórmulas da Nexus, versão 0.4.66](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.66/module/formula-engine.mjs)
+- [Integração de macros da Nexus, versão 0.4.66](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.66/module/movement-macros.mjs)
+- [Dados e arma equipada da Nexus, versão 0.4.66](https://github.com/Nether16/nexus-jjk-foundry/blob/v0.4.66/module/documents.mjs)
 - [Macros do Foundry](https://foundryvtt.com/article/macros/)
 - [Controles do Foundry](https://foundryvtt.com/article/controls/)
 - [Dados e modos de rolagem](https://foundryvtt.com/article/dice/)

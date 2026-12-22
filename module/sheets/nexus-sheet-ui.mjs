@@ -24,6 +24,7 @@ export class NexusSheetUI {
   #queuedNotes = null;
   #writingNotes = false;
   #notesWrite = Promise.resolve();
+  #notesError = null;
   #dragOrigin = null;
   #dragged = null;
 
@@ -50,6 +51,14 @@ export class NexusSheetUI {
     root.addEventListener("dragleave", event => this.#onDragLeave(event), { signal, capture: true });
     root.addEventListener("drop", event => { void this.#onDrop(event); }, { signal, capture: true });
     root.addEventListener("dragend", () => this.#clearDrag(), { signal, capture: true });
+    view.addEventListener("beforeunload", event => {
+      this.#captureEditors();
+      // O navegador não aguarda uma gravação assíncrona ao atualizar ou fechar a página.
+      if (this.#writingNotes || this.#notesError) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    }, { signal });
 
     for (const details of root.querySelectorAll("details[data-ui-disclosure]")) {
       const key = details.dataset.uiDisclosure;
@@ -90,7 +99,11 @@ export class NexusSheetUI {
 
   async flush() {
     this.#captureEditors();
+    const state = this.#collections.get("notes");
+    // Uma tentativa anterior pode ter falhado sem que o texto fosse editado novamente.
+    if (state) this.#queueNotes(state);
     await this.#notesWrite;
+    return !this.#notesError;
   }
 
   #queueNotes(state) {
@@ -111,11 +124,17 @@ export class NexusSheetUI {
         const { actor, notes, snapshot } = this.#queuedNotes;
         this.#queuedNotes = null;
         try {
-          await actor.update({ "flags.nexus-jjk.notes": notes }, { render: false });
+          const updated = await actor.update({ "flags.nexus-jjk.notes": notes }, { render: false });
+          if (!updated && JSON.stringify(actor.getFlag?.("nexus-jjk", "notes")) !== snapshot) {
+            throw new Error("A gravação das anotações não foi confirmada pelo Foundry.");
+          }
+          this.#notesError = null;
         } catch (error) {
+          this.#notesError = error;
           if (this.#notesSnapshot === snapshot) this.#notesSnapshot = null;
           console.error("Nexus JJK | Não foi possível salvar as anotações.", error);
-          globalThis.ui?.notifications?.error("Não foi possível salvar as anotações.");
+          globalThis.ui?.notifications?.error("Não foi possível salvar as anotações. O texto continua nesta ficha; " +
+            "tente fechá-la novamente para repetir o salvamento.");
         }
       }
     } finally {
